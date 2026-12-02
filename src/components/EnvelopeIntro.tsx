@@ -264,7 +264,7 @@ export function EnvelopeIntro({
                 style={{ perspective: "1400px" }}
               >
                 {/* Envelope geometry container */}
-                <div className="relative h-[214px] w-[312px] sm:h-[268px] sm:w-[392px] md:h-[292px] md:w-[426px]">
+                <div className="relative aspect-[426/292] w-[min(calc(100vw-2rem),312px)] sm:h-[268px] sm:w-[392px] md:h-[292px] md:w-[426px]">
                   {/* Back paper panel (z-10) */}
                   <div
                     className="paper-grain absolute inset-0 z-10 rounded-lg border border-[#DEC9AC] shadow-[0_18px_40px_-14px_rgba(92,69,48,0.22)]"
@@ -505,7 +505,7 @@ export function EnvelopeIntro({
                 type="button"
                 onClick={handleOpenEnvelope}
                 disabled={isOpening}
-                className="mt-2.5 cursor-pointer font-sans text-[11px] font-medium tracking-[0.3em] text-[#8B7563]/85 transition-colors hover:text-[#8F2345] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#8F2345] sm:text-xs"
+                className="mt-2 inline-flex min-h-[44px] cursor-pointer items-center justify-center px-3 font-sans text-[11px] font-semibold tracking-[0.28em] text-[#6E594B] transition-colors hover:text-[#8F2345] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#8F2345] sm:text-xs"
               >
                 {BIRTHDAY_CONFIG.envelope.clickHint}
               </button>

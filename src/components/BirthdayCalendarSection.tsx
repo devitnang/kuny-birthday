@@ -121,7 +121,7 @@ export function BirthdayCalendarSection({
       ref={sectionRef}
       id="birthday-calendar"
       aria-label="Birthday calendar for January 19"
-      className="relative overflow-x-clip border-t border-[#E9DAC5]/75 bg-[#FAF5EE] py-20 sm:py-28"
+      className="relative overflow-x-clip border-t border-[#E9DAC5]/75 bg-[#FAF5EE] py-14 sm:py-24"
     >
       {/* Soft pastel ambient lighting blobs (GPU only, zero layout impact) */}
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
@@ -130,7 +130,7 @@ export function BirthdayCalendarSection({
         <div className="absolute left-1/2 top-1/3 h-64 w-96 -translate-x-1/2 rounded-full bg-[#DDE9DF]/30 blur-3xl" />
       </div>
 
-      <div className="relative z-10 mx-auto max-w-5xl px-5 sm:px-8">
+      <div className="relative z-10 mx-auto max-w-5xl px-4 sm:px-8">
         {/* Eyebrow Pill */}
         <motion.div
           initial={prefersReducedMotion ? false : { opacity: 0, y: 20 }}
@@ -154,16 +154,16 @@ export function BirthdayCalendarSection({
           transition={{ duration: 0.72, delay: 0.08, ease: EASE_SMOOTH }}
           className="mx-auto mt-7 w-full max-w-xl sm:mt-8"
         >
-            <div className="paper-grain relative rounded-[30px] border border-[#E4D1BC] bg-[#FFFDF9]/95 p-5 shadow-[0_28px_70px_-24px_rgba(74,57,47,0.2)] sm:p-7">
+            <div className="paper-grain relative rounded-[24px] border border-[#E4D1BC] bg-[#FFFDF9]/95 p-3.5 shadow-[0_28px_70px_-24px_rgba(74,57,47,0.2)] min-[375px]:p-5 sm:rounded-[30px] sm:p-7">
               {/* Calendar Top Header */}
               <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#EFE3D2] pb-4">
                 <div>
-                  <p className="font-sans text-[10px] font-semibold uppercase tracking-[0.24em] text-[#8F2345]">
+                  <p className="font-sans text-[10px] font-semibold uppercase tracking-[0.22em] text-[#8F2345]">
                     {BIRTHDAY_CONFIG.recipientName}&apos;s Birthday Month
                   </p>
-                  <h3 className="mt-0.5 font-serif text-3xl font-semibold tracking-tight text-[#3F3027] sm:text-4xl">
+                  <h3 className="mt-0.5 font-serif text-2xl font-semibold tracking-tight text-[#3F3027] min-[375px]:text-3xl sm:text-4xl">
                     {calendarSection.monthName}{" "}
-                    <span className="font-normal italic text-[#8B7563]">{CALENDAR_YEAR}</span>
+                    <span className="font-normal italic text-[#6E594B]">{CALENDAR_YEAR}</span>
                   </h3>
                 </div>
 
@@ -174,11 +174,11 @@ export function BirthdayCalendarSection({
               </div>
 
               {/* Weekday Labels */}
-              <div className="mt-5 grid grid-cols-7 gap-1.5 text-center sm:gap-2">
+              <div className="mt-4 grid grid-cols-7 gap-1 text-center min-[375px]:gap-1.5 sm:mt-5 sm:gap-2">
                 {WEEKDAYS.map((weekday) => (
                   <div
                     key={weekday}
-                    className="py-1 font-sans text-[10px] font-semibold uppercase tracking-[0.18em] text-[#9B8574] sm:text-[11px]"
+                    className="py-1 font-sans text-[9px] font-semibold uppercase tracking-[0.06em] text-[#6E594A] min-[375px]:text-[10px] min-[375px]:tracking-[0.14em] sm:text-[11px] sm:tracking-[0.18em]"
                   >
                     {weekday}
                   </div>
@@ -186,14 +186,14 @@ export function BirthdayCalendarSection({
               </div>
 
               {/* Smooth Animated Monthly Day Grid */}
-              <div className="mt-2 grid grid-cols-7 gap-1.5 sm:gap-2.5">
+              <div className="mt-2 grid grid-cols-7 gap-1 min-[375px]:gap-1.5 sm:gap-2.5">
                 {calendarCells.map((cell) => {
                   if (!cell.inMonth) {
                     return (
                       <div
                         key={cell.key}
                         aria-hidden="true"
-                        className="flex aspect-square items-center justify-center rounded-2xl font-sans text-xs font-medium text-[#CBBBA9]/65 sm:text-sm"
+                        className="flex aspect-square items-center justify-center rounded-xl font-sans text-xs font-medium text-[#9B8574]/85 sm:rounded-2xl sm:text-sm"
                       >
                         {cell.day}
                       </div>

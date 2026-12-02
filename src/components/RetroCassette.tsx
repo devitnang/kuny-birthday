@@ -71,7 +71,7 @@ function CassetteReel({
   reelRef: React.RefObject<SVGSVGElement | null>;
 }) {
   return (
-    <div className="relative flex h-12 w-12 items-center justify-center rounded-full border-[3px] border-[#F6EAEB] bg-[#FBF4F4]/95 shadow-[inset_0_2px_4px_rgba(94,45,56,0.28)] sm:h-14 sm:w-14">
+    <div className="relative flex h-10 w-10 items-center justify-center rounded-full border-[2.5px] border-[#F6EAEB] bg-[#FBF4F4]/95 shadow-[inset_0_2px_4px_rgba(94,45,56,0.28)] min-[375px]:h-12 min-[375px]:w-12 min-[375px]:border-[3px] sm:h-14 sm:w-14">
       <svg
         ref={reelRef}
         viewBox="0 0 64 64"
@@ -197,7 +197,7 @@ export function RetroCassette({
             onTogglePlay();
           }
         }}
-        className={`relative overflow-hidden rounded-[22px] border p-3.5 pb-0 transition-transform duration-300 sm:p-4 sm:pb-0 ${
+        className={`relative overflow-hidden rounded-[22px] border p-2.5 pb-0 transition-transform duration-300 min-[375px]:p-3.5 min-[375px]:pb-0 sm:p-4 sm:pb-0 ${
           palette.bodyBorder
         } ${palette.bodyShadow} ${
           onTogglePlay ? "cursor-pointer hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#8F2345]" : ""
@@ -226,7 +226,7 @@ export function RetroCassette({
 
         {/* Peach & Cream Checkered Sticker Label */}
         <div
-          className={`relative mx-3 mt-1.5 flex flex-col items-center rounded-[12px] border px-4 pb-5 pt-3 shadow-[inset_0_1px_2px_rgba(255,255,255,0.65)] sm:mx-4 sm:px-6 sm:pb-6 sm:pt-3.5 ${palette.labelBorder}`}
+          className={`relative mx-2 mt-1 flex flex-col items-center rounded-[12px] border px-2.5 pb-3.5 pt-2.5 shadow-[inset_0_1px_2px_rgba(255,255,255,0.65)] min-[375px]:mx-3 min-[375px]:mt-1.5 min-[375px]:px-4 min-[375px]:pb-5 min-[375px]:pt-3 sm:mx-4 sm:px-6 sm:pb-6 sm:pt-3.5 ${palette.labelBorder}`}
           style={{
             backgroundColor: palette.labelBg,
             backgroundImage: `
@@ -237,15 +237,15 @@ export function RetroCassette({
           }}
         >
           {/* Top White Pill Title Strip */}
-          <div className="relative z-10 rounded-full border border-[#E9D1C0] bg-[#FFFDF8]/95 px-6 py-1 shadow-xs sm:px-9">
-            <span className="font-serif text-sm italic font-medium tracking-wide text-[#5B453C] sm:text-base">
+          <div className="relative z-10 rounded-full border border-[#E9D1C0] bg-[#FFFDF8]/95 px-4 py-0.5 shadow-xs min-[375px]:px-6 min-[375px]:py-1 sm:px-9">
+            <span className="font-serif text-xs italic font-medium tracking-wide text-[#5B453C] min-[375px]:text-sm sm:text-base">
               {labelTitle}
             </span>
           </div>
 
           {/* Central Burgundy-Rose Tape Window */}
           <div
-            className={`relative mt-3 flex h-[76px] w-[86%] items-center justify-between overflow-hidden rounded-full border-[3px] px-2.5 shadow-[inset_0_4px_10px_rgba(68,28,36,0.38),0_2px_0_rgba(255,236,240,0.65)] sm:mt-3.5 sm:h-[86px] sm:px-3 ${palette.windowBorder}`}
+            className={`relative mt-2 flex h-[64px] w-[90%] items-center justify-between overflow-hidden rounded-full border-[3px] px-1.5 shadow-[inset_0_4px_10px_rgba(68,28,36,0.38),0_2px_0_rgba(255,236,240,0.65)] min-[375px]:mt-3 min-[375px]:h-[76px] min-[375px]:w-[86%] min-[375px]:px-2.5 sm:mt-3.5 sm:h-[86px] sm:px-3 ${palette.windowBorder}`}
             style={{
               background: palette.windowBg,
             }}

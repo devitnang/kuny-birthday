@@ -34,25 +34,34 @@ interface YoungGallerySectionProps {
   cards?: readonly ScrapbookCardItem[];
 }
 
+type ViewportTier = "xs" | "sm" | "md" | "lg";
+
 const EASE_SMOOTH: [number, number, number, number] = [0.22, 1, 0.36, 1];
 const POLAROID_SPRING = { type: "spring" as const, stiffness: 140, damping: 18, mass: 0.9 };
 
 const POLAROID_FAN = [
-  { xDesktop: -168, xMobile: -110, yDesktop: -18, yMobile: -14, rotate: -6 },
-  { xDesktop: 0, xMobile: 0, yDesktop: -34, yMobile: -26, rotate: 0 },
-  { xDesktop: 168, xMobile: 110, yDesktop: -16, yMobile: -12, rotate: 6 },
-  { xDesktop: 300, xMobile: 145, yDesktop: 4, yMobile: 2, rotate: 11 },
+  { xLg: -168, xMd: -162, xSm: -116, xXs: -88, yDesktop: -18, yMobile: -6, rotate: -6 },
+  { xLg: 0, xMd: -54, xSm: -38, xXs: -29, yDesktop: -34, yMobile: -24, rotate: 0 },
+  { xLg: 168, xMd: 54, xSm: 38, xXs: 29, yDesktop: -16, yMobile: -22, rotate: 6 },
+  { xLg: 296, xMd: 162, xSm: 116, xXs: 88, yDesktop: 4, yMobile: -4, rotate: 11 },
 ];
 
 // 6 compact square wax-sealed & flower-stamped cards fanned around the opened tin (matching 2.3s-4.2s storyboard)
 const CARD_SLOTS = [
-  { xDesktop: -166, xMobile: -114, topDesktop: 52, topMobile: 42, rotate: -12, delay: 1.85 },
-  { xDesktop: -176, xMobile: -122, topDesktop: 144, topMobile: 120, rotate: 10, delay: 2.02 },
-  { xDesktop: -116, xMobile: -82, topDesktop: 236, topMobile: 198, rotate: -8, delay: 2.18 },
-  { xDesktop: 166, xMobile: 114, topDesktop: 50, topMobile: 42, rotate: 12, delay: 1.94 },
-  { xDesktop: 176, xMobile: 122, topDesktop: 144, topMobile: 120, rotate: -10, delay: 2.1 },
-  { xDesktop: 116, xMobile: 82, topDesktop: 236, topMobile: 198, rotate: 8, delay: 2.26 },
+  { xDesktop: -166, xMobile: -114, xXs: -94, topDesktop: 52, topMobile: 42, rotate: -12, delay: 1.85 },
+  { xDesktop: -176, xMobile: -122, xXs: -102, topDesktop: 144, topMobile: 120, rotate: 10, delay: 2.02 },
+  { xDesktop: -116, xMobile: -82, xXs: -72, topDesktop: 236, topMobile: 198, rotate: -8, delay: 2.18 },
+  { xDesktop: 166, xMobile: 114, xXs: 94, topDesktop: 50, topMobile: 42, rotate: 12, delay: 1.94 },
+  { xDesktop: 176, xMobile: 122, xXs: 102, topDesktop: 144, topMobile: 120, rotate: -10, delay: 2.1 },
+  { xDesktop: 116, xMobile: 82, xXs: 72, topDesktop: 236, topMobile: 198, rotate: 8, delay: 2.26 },
 ];
+
+function getViewportTier(width: number): ViewportTier {
+  if (width >= 1024) return "lg";
+  if (width >= 640) return "md";
+  if (width >= 430) return "sm";
+  return "xs";
+}
 
 const AMBIENT_SPARKLES = [
   { id: 1, top: "18%", left: "16%", delay: 0.2, duration: 4.8 },
@@ -72,24 +81,26 @@ export function YoungGallerySection({
 }: YoungGallerySectionProps) {
   const prefersReducedMotion = useReducedMotion();
   const [isOpen, setIsOpen] = useState(false);
-  const [isWide, setIsWide] = useState(true);
+  const [tier, setTier] = useState<ViewportTier>("lg");
   const [pullOffset, setPullOffset] = useState(0);
   const [selectedNote, setSelectedNote] = useState<{ label: string; message: string } | null>(null);
   const dragStartY = useRef<number | null>(null);
   const replayTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
-    const mq = window.matchMedia("(min-width: 640px)");
-    const update = () => setIsWide(mq.matches);
-    update();
-    mq.addEventListener("change", update);
+    const syncTier = () => setTier(getViewportTier(window.innerWidth));
+    const rafId = window.requestAnimationFrame(syncTier);
+    window.addEventListener("resize", syncTier, { passive: true });
     return () => {
-      mq.removeEventListener("change", update);
+      window.cancelAnimationFrame(rafId);
+      window.removeEventListener("resize", syncTier);
       if (replayTimerRef.current !== null) {
         window.clearTimeout(replayTimerRef.current);
       }
     };
   }, []);
+
+  const isWide = tier === "lg" || tier === "md";
 
   const displayImages = images.slice(0, 4);
 
@@ -220,7 +231,7 @@ export function YoungGallerySection({
         {/* Interactive Picnic Table Stage */}
         <div
           className={`relative mx-auto mt-6 flex flex-col items-center justify-end transition-[padding] duration-700 sm:mt-8 ${
-            isOpen ? "pb-16 pt-[230px] sm:pb-20 sm:pt-[280px]" : "pb-16 pt-10 sm:pb-20 sm:pt-12"
+            isOpen ? "pb-16 pt-[186px] min-[390px]:pt-[215px] sm:pb-20 sm:pt-[270px]" : "pb-16 pt-10 sm:pb-20 sm:pt-12"
           }`}
         >
           {/* Gently Animated Picnic Corner Props */}
@@ -228,21 +239,21 @@ export function YoungGallerySection({
             aria-hidden="true"
             animate={prefersReducedMotion ? undefined : { rotate: [-6, -3, -6] }}
             transition={{ duration: 6, repeat: Infinity, ease: "easeInOut" }}
-            className="pointer-events-none absolute -left-2 top-0 z-10 sm:left-2 sm:top-2"
+            className="pointer-events-none absolute left-0 top-0 z-10 sm:left-2 sm:top-2"
           >
-            <WildflowerBouquet className="h-24 w-20 opacity-90 sm:h-40 sm:w-32" />
+            <WildflowerBouquet className="h-20 w-16 opacity-90 min-[390px]:h-24 min-[390px]:w-20 sm:h-40 sm:w-32" />
           </motion.div>
 
           <motion.div
             aria-hidden="true"
             animate={prefersReducedMotion ? undefined : { y: [0, -4, 0], rotate: [6, 8, 6] }}
             transition={{ duration: 5.5, repeat: Infinity, ease: "easeInOut" }}
-            className="pointer-events-none absolute -right-2 top-0 z-10 sm:right-4 sm:top-2"
+            className="pointer-events-none absolute right-0 top-0 z-10 sm:right-4 sm:top-2"
           >
-            <PinkLemonadeJar className="h-26 w-20 opacity-90 sm:h-44 sm:w-32" />
+            <PinkLemonadeJar className="h-22 w-16 opacity-90 min-[390px]:h-26 min-[390px]:w-20 sm:h-44 sm:w-32" />
           </motion.div>
 
-          <PicnicBasket className="pointer-events-none absolute -bottom-2 -left-2 z-10 h-22 w-32 opacity-95 sm:bottom-0 sm:left-2 sm:h-36 sm:w-48" />
+          <PicnicBasket className="pointer-events-none absolute -bottom-2 left-0 z-10 h-20 w-28 opacity-95 min-[390px]:h-22 min-[390px]:w-32 sm:bottom-0 sm:left-2 sm:h-36 sm:w-48" />
 
           <motion.div
             aria-hidden="true"
@@ -250,19 +261,27 @@ export function YoungGallerySection({
             transition={{ duration: 5.2, repeat: Infinity, ease: "easeInOut" }}
             className="pointer-events-none absolute bottom-1 right-1 z-10 sm:bottom-4 sm:right-6"
           >
-            <CherryPair className="h-16 w-16 opacity-95 sm:h-24 sm:w-24" />
+            <CherryPair className="h-14 w-14 opacity-95 min-[390px]:h-16 min-[390px]:w-16 sm:h-24 sm:w-24" />
           </motion.div>
 
           {/* Center Tin Can + Storyboard Pop-Out Collage */}
           <div className="relative z-30 flex flex-col items-center">
-            <div className="relative h-[248px] w-[238px] sm:h-[292px] sm:w-[280px]">
+            <div className="relative h-[222px] w-[210px] min-[375px]:h-[242px] min-[375px]:w-[232px] sm:h-[292px] sm:w-[280px]">
               {/* Fanned Childhood Polaroids floating upward one-by-one (1.4s-2.0s in storyboard) */}
               <AnimatePresence>
                 {isOpen &&
                   displayImages.map((image, idx) => {
                     const pos = POLAROID_FAN[idx] ?? POLAROID_FAN[1];
-                    const targetX = isWide ? pos.xDesktop : pos.xMobile;
+                    const targetX =
+                      tier === "lg"
+                        ? pos.xLg
+                        : tier === "md"
+                          ? pos.xMd
+                          : tier === "sm"
+                            ? pos.xSm
+                            : pos.xXs;
                     const targetY = isWide ? pos.yDesktop : pos.yMobile;
+                    const polaroidHalfW = tier === "lg" ? 78 : tier === "md" ? 68 : tier === "sm" ? 48 : 39;
 
                     return (
                       <motion.figure
@@ -292,11 +311,11 @@ export function YoungGallerySection({
                         style={{
                           left: "50%",
                           bottom: "calc(100% + 20px)",
-                          marginLeft: isWide ? "-78px" : "-51px",
+                          marginLeft: `-${polaroidHalfW}px`,
                         }}
                         className="group absolute z-[35]"
                       >
-                        <div className="paper-grain relative flex w-[102px] flex-col rounded-sm border border-[#DFCBB0] bg-[#FFFDF9] p-1.5 pb-2.5 shadow-[0_18px_36px_-12px_rgba(63,48,39,0.34)] transition-transform duration-300 hover:-translate-y-2 hover:scale-105 sm:w-[156px] sm:p-2 sm:pb-4">
+                        <div className="paper-grain relative flex w-[78px] flex-col rounded-sm border border-[#DFCBB0] bg-[#FFFDF9] p-1 pb-2 shadow-[0_18px_36px_-12px_rgba(63,48,39,0.34)] transition-transform duration-300 hover:-translate-y-2 hover:scale-105 min-[430px]:w-[96px] min-[430px]:p-1.5 min-[430px]:pb-2.5 sm:w-[136px] lg:w-[156px] lg:p-2 lg:pb-4">
                           <div className="relative aspect-[4/5] w-full overflow-hidden rounded-[2px] bg-[#EFE4D3]">
                             <Image
                               src={image.src}
@@ -334,9 +353,9 @@ export function YoungGallerySection({
                     }
                     animate={{
                       opacity: 1,
-                      x: isWide ? -88 : -44,
-                      y: isWide ? -26 : -18,
-                      scale: isWide ? 1 : 0.72,
+                      x: tier === "lg" ? -88 : tier === "md" ? -64 : tier === "sm" ? -28 : -10,
+                      y: tier === "lg" ? -26 : tier === "md" ? -22 : -16,
+                      scale: tier === "lg" ? 1 : tier === "md" ? 0.88 : tier === "sm" ? 0.76 : 0.66,
                       rotate: -16,
                     }}
                     exit={{ opacity: 0, x: 42, y: 46, scale: 0.45 }}
@@ -358,7 +377,8 @@ export function YoungGallerySection({
                 {isOpen &&
                   cards.slice(0, CARD_SLOTS.length).map((card, idx) => {
                     const slot = CARD_SLOTS[idx];
-                    const targetX = isWide ? slot.xDesktop : slot.xMobile;
+                    const targetX =
+                      isWide ? slot.xDesktop : tier === "xs" ? slot.xXs : slot.xMobile;
                     const targetTop = isWide ? slot.topDesktop : slot.topMobile;
 
                     return (
@@ -385,7 +405,7 @@ export function YoungGallerySection({
                         style={{
                           left: "50%",
                           top: targetTop,
-                          marginLeft: isWide ? "-28px" : "-24px",
+                          marginLeft: isWide ? "-28px" : tier === "xs" ? "-22px" : "-24px",
                         }}
                         className="absolute z-[36]"
                       >
@@ -414,13 +434,13 @@ export function YoungGallerySection({
                     initial={{ opacity: 0, y: 10, scale: 0.94 }}
                     animate={{ opacity: 1, y: 0, scale: 1 }}
                     exit={{ opacity: 0, y: 6, scale: 0.94 }}
-                    className="paper-grain absolute left-1/2 top-1/2 z-50 w-64 -translate-x-1/2 -translate-y-1/2 rounded-xl border border-[#DFCBB0] bg-[#FFFDF8]/95 px-5 py-4 text-center shadow-xl backdrop-blur-xs sm:w-72"
+                    className="paper-grain absolute left-1/2 top-1/2 z-50 w-[min(calc(100vw-2.5rem),18rem)] -translate-x-1/2 -translate-y-1/2 rounded-xl border border-[#DFCBB0] bg-[#FFFDF8]/95 px-5 py-4 text-center shadow-xl backdrop-blur-xs sm:w-72"
                   >
                     <button
                       type="button"
                       onClick={() => setSelectedNote(null)}
                       aria-label="Close card message"
-                      className="absolute right-2.5 top-2.5 cursor-pointer rounded-full p-1 text-[#8B7563] transition hover:bg-[#FAF0E1] hover:text-[#8F2345]"
+                      className="absolute right-2 top-2 inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-[#6E594B] transition hover:bg-[#FAF0E1] hover:text-[#8F2345] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8F2345]"
                     >
                       <X className="h-3.5 w-3.5" />
                     </button>
@@ -463,7 +483,7 @@ export function YoungGallerySection({
                 <button
                   type="button"
                   onClick={handleOpenTin}
-                  className="cursor-pointer bg-transparent px-2 py-1 font-serif text-base italic tracking-[0.04em] text-[#5C4A3E] transition-colors duration-200 hover:text-[#8F2345] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8F2345]"
+                  className="inline-flex min-h-[44px] cursor-pointer items-center justify-center bg-transparent px-4 py-2 font-serif text-base italic tracking-[0.04em] text-[#5C4A3E] transition-colors duration-200 hover:text-[#8F2345] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8F2345]"
                 >
                   {tapInstruction}
                 </button>
@@ -481,7 +501,7 @@ export function YoungGallerySection({
                     <button
                       type="button"
                       onClick={handleReplay}
-                      className="inline-flex cursor-pointer items-center gap-2 rounded-full bg-[#8F2345] px-5 py-2 font-sans text-[11px] font-semibold uppercase tracking-[0.18em] text-[#FFFDF8] shadow-sm transition hover:bg-[#731A36] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8F2345]"
+                      className="inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-full bg-[#8F2345] px-5 py-2.5 font-sans text-[11px] font-semibold uppercase tracking-[0.18em] text-[#FFFDF8] shadow-sm transition hover:bg-[#731A36] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8F2345]"
                     >
                       <RotateCcw className="h-3.5 w-3.5" />
                       <span>{replayLabel}</span>
@@ -489,7 +509,7 @@ export function YoungGallerySection({
                     <button
                       type="button"
                       onClick={handleCloseTin}
-                      className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-[#DFCBB0] bg-[#FFFDF8]/95 px-5 py-2 font-sans text-[11px] font-semibold uppercase tracking-[0.18em] text-[#6E5849] shadow-xs transition hover:border-[#8F2345]/45 hover:text-[#8F2345] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8F2345]"
+                      className="inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-full border border-[#DFCBB0] bg-[#FFFDF8]/95 px-5 py-2.5 font-sans text-[11px] font-semibold uppercase tracking-[0.18em] text-[#6E5849] shadow-xs transition hover:border-[#8F2345]/45 hover:text-[#8F2345] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8F2345]"
                     >
                       <span>Close tin</span>
                     </button>

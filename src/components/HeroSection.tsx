@@ -31,9 +31,9 @@ const TITLE_LINES = [
 ] as const;
 
 const CUTE_ACCENTS = [
-  { id: "s1", x: "-left-5 -top-3 sm:-left-7", delay: 0.4, duration: 2.9, kind: "star" as const },
+  { id: "s1", x: "-left-2.5 -top-3 sm:-left-7", delay: 0.4, duration: 2.9, kind: "star" as const },
   { id: "s2", x: "right-2 -top-4 sm:right-6", delay: 1.1, duration: 3.3, kind: "heart" as const },
-  { id: "s3", x: "-right-5 bottom-1 sm:-right-7", delay: 0.8, duration: 3.1, kind: "star" as const },
+  { id: "s3", x: "-right-2.5 bottom-1 sm:-right-7", delay: 0.8, duration: 3.1, kind: "star" as const },
 ] as const;
 
 function AnimatedTitleWord({
@@ -146,7 +146,7 @@ export function HeroSection({
         {/* Left: Cute spring-animated hand-drawn burgundy stacked title */}
         <h1
           aria-label={`Happy Birthday ${BIRTHDAY_CONFIG.recipientName}`}
-          className="font-display relative flex select-none flex-col items-center text-center text-[3.25rem] font-normal uppercase leading-[1.08] tracking-[0.03em] text-[#78333D] sm:text-[4.4rem] md:items-start md:text-left lg:text-[5.2rem]"
+          className="font-display relative flex select-none flex-col items-center text-center text-[2.5rem] font-normal uppercase leading-[1.08] tracking-[0.03em] text-[#78333D] min-[375px]:text-[3.05rem] sm:text-[4.4rem] md:items-start md:text-left lg:text-[5.2rem]"
         >
           {/* Delicate twinkling sparkles & tiny heart around the title */}
           {isVisible && !prefersReducedMotion && (
@@ -245,7 +245,7 @@ export function HeroSection({
           <button
             type="button"
             onClick={onExploreMemories}
-            className="mt-7 inline-flex cursor-pointer items-center justify-center rounded-full border-[1.5px] border-[#6F6058] bg-transparent px-5 py-1.5 font-sans text-sm font-medium tracking-[0.04em] text-[#5C4E46] transition-all duration-300 hover:-translate-y-0.5 hover:border-[#78333D] hover:bg-[#78333D] hover:text-[#FAF6F1] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#78333D]"
+            className="mt-7 inline-flex min-h-[44px] cursor-pointer items-center justify-center rounded-full border-[1.5px] border-[#6F6058] bg-transparent px-6 py-2 font-sans text-sm font-medium tracking-[0.04em] text-[#5C4E46] transition-all duration-300 hover:-translate-y-0.5 hover:border-[#78333D] hover:bg-[#78333D] hover:text-[#FAF6F1] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#78333D]"
           >
             open me
           </button>
