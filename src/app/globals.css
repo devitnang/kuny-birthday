@@ -1,26 +1,143 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --cream-bg: #f8f1e6;
+  --ivory-surface: #fbf7f0;
+  --linen-surface: #f2e6d5;
+  --envelope-paper: #f3e5d0;
+  --envelope-inner: #e9d5b9;
+  --envelope-flap: #efe0c9;
+  --ink-primary: #3f3027;
+  --ink-brown: #8b7563;
+  --wax-burgundy: #8f2345;
+  --wax-burgundy-dark: #681530;
+  --flower-pink: #d89ba7;
+  --flower-lavender: #a798b8;
+  --flower-sage: #8ea187;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  --color-cream: var(--cream-bg);
+  --color-ivory: var(--ivory-surface);
+  --color-linen: var(--linen-surface);
+  --color-ink: var(--ink-primary);
+  --color-taupe: var(--ink-brown);
+  --color-burgundy: var(--wax-burgundy);
+  --color-rose-muted: var(--flower-pink);
+  --color-lavender-muted: var(--flower-lavender);
+  --color-sage-muted: var(--flower-sage);
+  --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+  --font-serif: var(--font-cormorant), Georgia, "Times New Roman", serif;
+  --font-script: var(--font-dancing), Georgia, cursive;
+  --font-display: var(--font-emilys), var(--font-cormorant), serif;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background-color: var(--cream-bg);
+  color: var(--ink-primary);
+  font-family: var(--font-sans);
+  overflow-x: clip;
+}
+
+/* Subtle vintage dotted paper background */
+.bg-dotted-cream {
+  background-color: #f8f1e6;
+  background-image: radial-gradient(rgba(139, 117, 99, 0.2) 1.15px, transparent 1.15px);
+  background-size: 22px 22px;
+}
+
+/* Subtle fine linen paper texture overlay */
+.paper-grain {
+  background-image:
+    radial-gradient(rgba(139, 117, 99, 0.05) 1px, transparent 0),
+    radial-gradient(rgba(255, 255, 255, 0.35) 1px, transparent 0);
+  background-size: 16px 16px, 24px 24px;
+  background-position: 0 0, 8px 8px;
+}
+
+/* Continuous GPU-accelerated hero marquee tracks */
+@keyframes marquee-up {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(0, -50%, 0);
+  }
+}
+
+@keyframes marquee-down {
+  0% {
+    transform: translate3d(0, -50%, 0);
+  }
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes marquee-left {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+@keyframes float-sparkle {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(0.85);
+    opacity: 0.25;
+  }
+  50% {
+    transform: translate3d(0, -14px, 0) scale(1.15);
+    opacity: 0.8;
+  }
+}
+
+.animate-marquee-up {
+  animation: marquee-up 34s linear infinite;
+}
+
+.animate-marquee-down {
+  animation: marquee-down 38s linear infinite;
+}
+
+.animate-marquee-left {
+  animation: marquee-left 32s linear infinite;
+}
+
+.group:hover .pause-on-hover {
+  animation-play-state: paused;
+}
+
+.animate-sparkle {
+  animation: float-sparkle var(--sparkle-duration, 5.5s) ease-in-out infinite;
+  animation-delay: var(--sparkle-delay, 0s);
+}
+
+@keyframes spin-reel {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.animate-cassette-reel {
+  animation: spin-reel 2.6s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .animate-marquee-up,
+  .animate-marquee-down,
+  .animate-marquee-left,
+  .animate-sparkle,
+  .animate-cassette-reel {
+    animation: none !important;
+  }
 }
