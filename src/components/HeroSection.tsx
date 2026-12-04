@@ -1,7 +1,7 @@
 "use client";
 
-import React from "react";
-import { motion, useReducedMotion } from "framer-motion";
+import React, { useRef } from "react";
+import { motion, useInView, useReducedMotion } from "framer-motion";
 import { BIRTHDAY_CONFIG } from "@/config/birthday";
 import type { GalleryImage } from "@/lib/gallery";
 import {
@@ -12,7 +12,6 @@ import {
 interface HeroSectionProps {
   youngImages: GalleryImage[];
   isVisible: boolean;
-  onExploreMemories: () => void;
   heroSlotRef?: React.RefObject<HTMLDivElement | null>;
   hideNativePortrait?: boolean;
 }
@@ -42,6 +41,7 @@ function AnimatedTitleWord({
   baseDelay,
   waveDelay,
   isVisible,
+  shouldFloat,
   prefersReducedMotion,
   lineIndex,
 }: {
@@ -50,6 +50,7 @@ function AnimatedTitleWord({
   baseDelay: number;
   waveDelay: number;
   isVisible: boolean;
+  shouldFloat: boolean;
   prefersReducedMotion: boolean | null;
   lineIndex: number;
 }) {
@@ -58,20 +59,16 @@ function AnimatedTitleWord({
   return (
     <motion.span
       aria-hidden="true"
-      animate={
-        isVisible && !prefersReducedMotion
-          ? { y: [0, -3.5, 0] }
-          : { y: 0 }
-      }
+      animate={shouldFloat ? { y: [0, -3.5, 0] } : { y: 0 }}
       transition={
-        isVisible && !prefersReducedMotion
+        shouldFloat
           ? {
               duration: 3.6,
               delay: baseDelay + 0.6 + waveDelay,
               repeat: Infinity,
               ease: "easeInOut",
             }
-          : undefined
+          : { duration: 0.25 }
       }
       className={`relative inline-flex flex-wrap justify-center md:justify-start ${indentClass}`}
     >
@@ -130,15 +127,18 @@ function AnimatedTitleWord({
 export function HeroSection({
   youngImages,
   isVisible,
-  onExploreMemories,
   heroSlotRef,
   hideNativePortrait = false,
 }: HeroSectionProps) {
   const prefersReducedMotion = useReducedMotion();
+  const heroSectionRef = useRef<HTMLElement | null>(null);
+  const isHeroInView = useInView(heroSectionRef, { margin: "120px 0px" });
+  const shouldAnimateLoop = isVisible && isHeroInView && !prefersReducedMotion;
   const { featuredYoungImage, isSundaeCloseup } = pickFeaturedYoungPortrait(youngImages);
 
   return (
     <section
+      ref={heroSectionRef}
       id="hero"
       className="relative flex min-h-[100svh] w-full flex-col items-center justify-center overflow-hidden bg-[#F4EFE9] px-6 py-16 sm:px-10"
     >
@@ -149,7 +149,7 @@ export function HeroSection({
           className="font-display relative flex select-none flex-col items-center text-center text-[2.5rem] font-normal uppercase leading-[1.08] tracking-[0.03em] text-[#78333D] min-[375px]:text-[3.05rem] sm:text-[4.4rem] md:items-start md:text-left lg:text-[5.2rem]"
         >
           {/* Delicate twinkling sparkles & tiny heart around the title */}
-          {isVisible && !prefersReducedMotion && (
+          {shouldAnimateLoop && (
             <span aria-hidden="true" className="pointer-events-none absolute inset-0">
               {CUTE_ACCENTS.map((item) => (
                 <motion.span
@@ -191,6 +191,7 @@ export function HeroSection({
               baseDelay={line.baseDelay}
               waveDelay={line.waveDelay}
               isVisible={isVisible}
+              shouldFloat={shouldAnimateLoop}
               prefersReducedMotion={prefersReducedMotion}
               lineIndex={lineIndex}
             />
@@ -222,14 +223,14 @@ export function HeroSection({
             {!hideNativePortrait && (
               <motion.div
                 animate={
-                  prefersReducedMotion
-                    ? undefined
-                    : { y: [0, -6, 0], rotate: [0, 1.2, 0, -1.2, 0] }
+                  shouldAnimateLoop
+                    ? { y: [0, -6, 0], rotate: [0, 1.2, 0, -1.2, 0] }
+                    : { y: 0, rotate: 0 }
                 }
                 transition={
-                  prefersReducedMotion
-                    ? undefined
-                    : { duration: 5.5, repeat: Infinity, ease: "easeInOut" }
+                  shouldAnimateLoop
+                    ? { duration: 5.5, repeat: Infinity, ease: "easeInOut" }
+                    : { duration: 0.25 }
                 }
                 className="relative h-full w-full"
               >
@@ -240,15 +241,6 @@ export function HeroSection({
               </motion.div>
             )}
           </div>
-
-          {/* Minimal "open me" pill trigger scrolls into Page 2 memories */}
-          <button
-            type="button"
-            onClick={onExploreMemories}
-            className="mt-7 inline-flex min-h-[44px] cursor-pointer items-center justify-center rounded-full border-[1.5px] border-[#6F6058] bg-transparent px-6 py-2 font-sans text-sm font-medium tracking-[0.04em] text-[#5C4E46] transition-all duration-300 hover:-translate-y-0.5 hover:border-[#78333D] hover:bg-[#78333D] hover:text-[#FAF6F1] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#78333D]"
-          >
-            open me
-          </button>
         </motion.div>
       </div>
     </section>

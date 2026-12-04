@@ -71,7 +71,7 @@ function CassetteReel({
   reelRef: React.RefObject<SVGSVGElement | null>;
 }) {
   return (
-    <div className="relative flex h-10 w-10 items-center justify-center rounded-full border-[2.5px] border-[#F6EAEB] bg-[#FBF4F4]/95 shadow-[inset_0_2px_4px_rgba(94,45,56,0.28)] min-[375px]:h-12 min-[375px]:w-12 min-[375px]:border-[3px] sm:h-14 sm:w-14">
+    <div className="relative flex h-9 w-9 items-center justify-center rounded-full border-[2px] border-[#F6EAEB] bg-[#FBF4F4]/95 shadow-[inset_0_2px_4px_rgba(94,45,56,0.28)] min-[375px]:h-10 min-[375px]:w-10 min-[375px]:border-[2.5px] sm:h-14 sm:w-14 sm:border-[3px]">
       <svg
         ref={reelRef}
         viewBox="0 0 64 64"
@@ -122,11 +122,14 @@ export function RetroCassette({
 }: RetroCassetteProps) {
   const palette = CASSETTE_THEMES[theme];
   const prefersReducedMotion = useReducedMotion();
+  const rootRef = useRef<HTMLDivElement | null>(null);
   const leftReelRef = useRef<SVGSVGElement | null>(null);
   const rightReelRef = useRef<SVGSVGElement | null>(null);
   const angleRef = useRef(0);
   const speedRef = useRef(0);
   const targetSpeedRef = useRef(0);
+  const isInViewRef = useRef(true);
+  const ensureLoopRef = useRef<(() => void) | null>(null);
 
   useEffect(() => {
     if (prefersReducedMotion) {
@@ -138,15 +141,23 @@ export function RetroCassette({
     } else {
       targetSpeedRef.current = 0; // smoothly coasts to stop when paused
     }
+    ensureLoopRef.current?.();
   }, [prefersReducedMotion, reelMode]);
 
   useEffect(() => {
     if (prefersReducedMotion) return;
 
     let rafId = 0;
+    let isRunning = false;
     let lastTime = performance.now();
 
     const tick = (now: number) => {
+      rafId = 0;
+      if (!isInViewRef.current) {
+        isRunning = false;
+        return;
+      }
+
       const dt = Math.min(0.05, (now - lastTime) / 1000);
       lastTime = now;
 
@@ -163,25 +174,66 @@ export function RetroCassette({
         if (rightReelRef.current) {
           rightReelRef.current.style.transform = `rotate(${deg}deg)`;
         }
+        rafId = window.requestAnimationFrame(tick);
+      } else if (target !== 0) {
+        rafId = window.requestAnimationFrame(tick);
+      } else {
+        speedRef.current = 0;
+        isRunning = false;
       }
+    };
 
+    const startLoop = () => {
+      if (isRunning || !isInViewRef.current) return;
+      if (targetSpeedRef.current === 0 && Math.abs(speedRef.current) <= 0.25) return;
+      isRunning = true;
+      lastTime = performance.now();
       rafId = window.requestAnimationFrame(tick);
     };
 
-    rafId = window.requestAnimationFrame(tick);
-    return () => window.cancelAnimationFrame(rafId);
+    ensureLoopRef.current = startLoop;
+
+    let observer: IntersectionObserver | null = null;
+    if (typeof IntersectionObserver !== "undefined" && rootRef.current) {
+      observer = new IntersectionObserver(
+        (entries) => {
+          const visible = entries.some((entry) => entry.isIntersecting);
+          isInViewRef.current = visible;
+          if (visible) {
+            startLoop();
+          } else if (rafId) {
+            window.cancelAnimationFrame(rafId);
+            rafId = 0;
+            isRunning = false;
+          }
+        },
+        { rootMargin: "120px" },
+      );
+      observer.observe(rootRef.current);
+    }
+
+    startLoop();
+    return () => {
+      ensureLoopRef.current = null;
+      observer?.disconnect();
+      if (rafId) window.cancelAnimationFrame(rafId);
+    };
   }, [prefersReducedMotion]);
 
   const leftScale = 1.08 - progress * 0.24;
   const rightScale = 0.84 + progress * 0.24;
 
   return (
-    <div className="relative mx-auto w-full max-w-[450px] select-none">
-      {/* Soft realistic shadow underneath cassette */}
+    <div ref={rootRef} className="relative mx-auto w-full max-w-[450px] select-none">
+      {/* Soft realistic shadow underneath cassette (radial gradient avoids per-frame GPU blur) */}
       {!hideShadow && (
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -bottom-3 left-6 right-6 h-8 rounded-full bg-[#5C3D38]/28 blur-lg"
+          style={{
+            background:
+              "radial-gradient(ellipse at center, rgba(92, 61, 56, 0.34) 0%, rgba(92, 61, 56, 0.14) 48%, transparent 72%)",
+          }}
+          className="pointer-events-none absolute -bottom-3.5 left-4 right-4 h-10 rounded-full"
         />
       )}
 
@@ -197,7 +249,7 @@ export function RetroCassette({
             onTogglePlay();
           }
         }}
-        className={`relative overflow-hidden rounded-[22px] border p-2.5 pb-0 transition-transform duration-300 min-[375px]:p-3.5 min-[375px]:pb-0 sm:p-4 sm:pb-0 ${
+        className={`relative overflow-hidden rounded-[20px] border p-2 pb-0 transition-transform duration-300 min-[375px]:p-2.5 min-[375px]:pb-0 sm:rounded-[22px] sm:p-4 sm:pb-0 ${
           palette.bodyBorder
         } ${palette.bodyShadow} ${
           onTogglePlay ? "cursor-pointer hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#8F2345]" : ""
@@ -219,14 +271,14 @@ export function RetroCassette({
         />
 
         {/* Corner Brass Screws */}
-        <BrassScrew className="absolute left-3 top-3 z-20 h-4 w-4 sm:h-4.5 sm:w-4.5" />
-        <BrassScrew className="absolute right-3 top-3 z-20 h-4 w-4 sm:h-4.5 sm:w-4.5" />
-        <BrassScrew className="absolute bottom-3 left-3 z-20 h-4 w-4 sm:h-4.5 sm:w-4.5" />
-        <BrassScrew className="absolute bottom-3 right-3 z-20 h-4 w-4 sm:h-4.5 sm:w-4.5" />
+        <BrassScrew className="absolute left-2.5 top-2.5 z-20 h-3 w-3 sm:left-3 sm:top-3 sm:h-4.5 sm:w-4.5" />
+        <BrassScrew className="absolute right-2.5 top-2.5 z-20 h-3 w-3 sm:right-3 sm:top-3 sm:h-4.5 sm:w-4.5" />
+        <BrassScrew className="absolute bottom-2.5 left-2.5 z-20 h-3 w-3 sm:bottom-3 sm:left-3 sm:h-4.5 sm:w-4.5" />
+        <BrassScrew className="absolute bottom-2.5 right-2.5 z-20 h-3 w-3 sm:bottom-3 sm:right-3 sm:h-4.5 sm:w-4.5" />
 
         {/* Peach & Cream Checkered Sticker Label */}
         <div
-          className={`relative mx-2 mt-1 flex flex-col items-center rounded-[12px] border px-2.5 pb-3.5 pt-2.5 shadow-[inset_0_1px_2px_rgba(255,255,255,0.65)] min-[375px]:mx-3 min-[375px]:mt-1.5 min-[375px]:px-4 min-[375px]:pb-5 min-[375px]:pt-3 sm:mx-4 sm:px-6 sm:pb-6 sm:pt-3.5 ${palette.labelBorder}`}
+          className={`relative mx-2 mt-0.5 flex flex-col items-center rounded-[11px] border px-2.5 pb-2 pt-1.5 shadow-[inset_0_1px_2px_rgba(255,255,255,0.65)] min-[375px]:mx-2.5 min-[375px]:mt-1 min-[375px]:px-3.5 min-[375px]:pb-2.5 min-[375px]:pt-2 sm:mx-4 sm:mt-1.5 sm:rounded-[12px] sm:px-6 sm:pb-6 sm:pt-3.5 ${palette.labelBorder}`}
           style={{
             backgroundColor: palette.labelBg,
             backgroundImage: `
@@ -237,15 +289,15 @@ export function RetroCassette({
           }}
         >
           {/* Top White Pill Title Strip */}
-          <div className="relative z-10 rounded-full border border-[#E9D1C0] bg-[#FFFDF8]/95 px-4 py-0.5 shadow-xs min-[375px]:px-6 min-[375px]:py-1 sm:px-9">
-            <span className="font-serif text-xs italic font-medium tracking-wide text-[#5B453C] min-[375px]:text-sm sm:text-base">
+          <div className="relative z-10 rounded-full border border-[#E9D1C0] bg-[#FFFDF8]/95 px-4 py-0.5 shadow-xs min-[375px]:px-5 sm:px-9 sm:py-1">
+            <span className="font-serif text-[11px] italic font-medium tracking-wide text-[#5B453C] min-[375px]:text-xs sm:text-base">
               {labelTitle}
             </span>
           </div>
 
           {/* Central Burgundy-Rose Tape Window */}
           <div
-            className={`relative mt-2 flex h-[64px] w-[90%] items-center justify-between overflow-hidden rounded-full border-[3px] px-1.5 shadow-[inset_0_4px_10px_rgba(68,28,36,0.38),0_2px_0_rgba(255,236,240,0.65)] min-[375px]:mt-3 min-[375px]:h-[76px] min-[375px]:w-[86%] min-[375px]:px-2.5 sm:mt-3.5 sm:h-[86px] sm:px-3 ${palette.windowBorder}`}
+            className={`relative mt-1.5 flex h-[50px] w-[90%] items-center justify-between overflow-hidden rounded-full border-[2.5px] px-1.5 shadow-[inset_0_4px_10px_rgba(68,28,36,0.38),0_2px_0_rgba(255,236,240,0.65)] min-[375px]:mt-2 min-[375px]:h-[54px] min-[375px]:w-[88%] min-[375px]:px-2 sm:mt-3.5 sm:h-[86px] sm:w-[86%] sm:border-[3px] sm:px-3 ${palette.windowBorder}`}
             style={{
               background: palette.windowBg,
             }}
@@ -256,7 +308,7 @@ export function RetroCassette({
             </div>
 
             {/* Center Clear Window Showing Dark Magnetic Tape Spools */}
-            <div className="relative mx-2 flex h-11 flex-1 items-center justify-between overflow-hidden rounded-lg border border-[#72333F] bg-[#FFF9F4]/85 px-1 shadow-inner sm:h-12">
+            <div className="relative mx-2 flex h-9 flex-1 items-center justify-between overflow-hidden rounded-lg border border-[#72333F] bg-[#FFF9F4]/85 px-1 shadow-inner sm:h-12">
               <div
                 aria-hidden="true"
                 className="-ml-7 h-14 w-14 rounded-full border-2 border-[#432A24] bg-[#5E3F37] transition-transform duration-300"
@@ -284,9 +336,9 @@ export function RetroCassette({
           </div>
 
           {/* Cute Decorative Stickers on Lower Label */}
-          <div className="mt-2.5 flex items-center justify-center gap-5 sm:mt-3 sm:gap-6">
-            <div className="flex h-8 w-8 items-center justify-center rounded-full border border-[#DFC7AC] bg-[#FFF9EE]/95 shadow-xs sm:h-9 sm:w-9">
-              <svg viewBox="0 0 36 36" className="h-6 w-6 sm:h-7 sm:w-7" aria-hidden="true">
+          <div className="mt-1.5 flex items-center justify-center gap-4 sm:mt-3 sm:gap-6">
+            <div className="flex h-6 w-6 items-center justify-center rounded-full border border-[#DFC7AC] bg-[#FFF9EE]/95 shadow-xs sm:h-9 sm:w-9">
+              <svg viewBox="0 0 36 36" className="h-4.5 w-4.5 sm:h-7 sm:w-7" aria-hidden="true">
                 <circle cx="18" cy="18" r="3" fill="#D58A4A" />
                 <circle cx="18" cy="10" r="2.6" fill="#F2C85B" />
                 <circle cx="25" cy="14" r="2.6" fill="#E39FA9" />
@@ -296,7 +348,7 @@ export function RetroCassette({
               </svg>
             </div>
 
-            <div className="flex h-8 w-10 items-center justify-center sm:h-9 sm:w-11">
+            <div className="flex h-6 w-8 items-center justify-center sm:h-9 sm:w-11">
               <svg viewBox="0 0 48 36" className="h-full w-full drop-shadow-xs" aria-hidden="true">
                 <path
                   d="M24 17 C12 4, 2 10, 10 21 C14 25, 21 21, 24 17 Z"
@@ -319,14 +371,14 @@ export function RetroCassette({
 
         {/* Bottom Raised Trapezoidal Tape-Head Bridge */}
         <div
-          className={`relative mx-auto mt-2.5 flex h-12 w-[78%] items-center justify-center rounded-t-[14px] border-x border-t px-6 shadow-[inset_0_2px_3px_rgba(255,238,242,0.55)] sm:h-14 ${palette.bridgeClass}`}
+          className={`relative mx-auto mt-1.5 flex h-8 w-[78%] items-center justify-center rounded-t-[12px] border-x border-t px-6 shadow-[inset_0_2px_3px_rgba(255,238,242,0.55)] sm:mt-2.5 sm:h-14 sm:rounded-t-[14px] ${palette.bridgeClass}`}
         >
-          <BrassScrew className="absolute top-1.5 h-3.5 w-3.5 sm:h-4 sm:w-4" />
-          <div className="mt-3 flex w-full items-center justify-between px-3 sm:px-5">
-            <span className="h-3.5 w-3.5 rounded-full border border-[#8E4856] bg-[#5F2934] shadow-inner" />
-            <span className="h-3 w-3 rounded-sm border border-[#8E4856] bg-[#5F2934] shadow-inner" />
-            <span className="h-3 w-3 rounded-sm border border-[#8E4856] bg-[#5F2934] shadow-inner" />
-            <span className="h-3.5 w-3.5 rounded-full border border-[#8E4856] bg-[#5F2934] shadow-inner" />
+          <BrassScrew className="absolute top-1 h-2.5 w-2.5 sm:top-1.5 sm:h-4 sm:w-4" />
+          <div className="mt-1.5 flex w-full items-center justify-between px-3 sm:mt-3 sm:px-5">
+            <span className="h-2.5 w-2.5 rounded-full border border-[#8E4856] bg-[#5F2934] shadow-inner sm:h-3.5 sm:w-3.5" />
+            <span className="h-2 w-2 rounded-sm border border-[#8E4856] bg-[#5F2934] shadow-inner sm:h-3 sm:w-3" />
+            <span className="h-2 w-2 rounded-sm border border-[#8E4856] bg-[#5F2934] shadow-inner sm:h-3 sm:w-3" />
+            <span className="h-2.5 w-2.5 rounded-full border border-[#8E4856] bg-[#5F2934] shadow-inner sm:h-3.5 sm:w-3.5" />
           </div>
         </div>
       </div>

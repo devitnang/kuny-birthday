@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, motion, useInView } from "framer-motion";
 import { BIRTHDAY_CONFIG } from "@/config/birthday";
 
 interface KeepsakeTinCanProps {
@@ -35,16 +35,17 @@ export function KeepsakeTinCan({
   onRingPointerUp,
 }: KeepsakeTinCanProps) {
   const uid = React.useId().replace(/[^a-zA-Z0-9]/g, "");
+  const tinRef = React.useRef<HTMLDivElement | null>(null);
+  const isInView = useInView(tinRef, { margin: "120px 0px" });
+  const shouldFloatIdle = isInView && !isOpen && !prefersReducedMotion;
+  const shouldGlowOpen = isInView && isOpen && !prefersReducedMotion;
 
   return (
     <motion.div
-      animate={
-        !isOpen && !prefersReducedMotion
-          ? { y: [0, -5, 0] }
-          : { y: 0 }
-      }
+      ref={tinRef}
+      animate={shouldFloatIdle ? { y: [0, -5, 0] } : { y: 0 }}
       transition={
-        !isOpen && !prefersReducedMotion
+        shouldFloatIdle
           ? { duration: 4.4, repeat: Infinity, ease: "easeInOut" }
           : { duration: 0.4 }
       }
@@ -54,16 +55,20 @@ export function KeepsakeTinCan({
       <motion.div
         aria-hidden="true"
         animate={
-          !isOpen && !prefersReducedMotion
-            ? { scale: [1, 0.94, 1], opacity: [0.3, 0.22, 0.3] }
-            : { scale: 1, opacity: 0.3 }
+          shouldFloatIdle
+            ? { scale: [1, 0.94, 1], opacity: [0.34, 0.24, 0.34] }
+            : { scale: 1, opacity: 0.34 }
         }
         transition={
-          !isOpen && !prefersReducedMotion
+          shouldFloatIdle
             ? { duration: 4.4, repeat: Infinity, ease: "easeInOut" }
             : { duration: 0.4 }
         }
-        className="pointer-events-none absolute -bottom-3 left-1/2 h-9 w-[92%] -translate-x-1/2 rounded-[50%] bg-[#5C493A]/35 blur-md"
+        style={{
+          background:
+            "radial-gradient(ellipse at center, rgba(92, 73, 58, 0.46) 0%, rgba(92, 73, 58, 0.16) 52%, transparent 74%)",
+        }}
+        className="pointer-events-none absolute -bottom-3.5 left-1/2 h-11 w-[94%] -translate-x-1/2 rounded-[50%]"
       />
 
       {/* Soft magical warm glow rising from inside the opened tin */}
@@ -73,19 +78,19 @@ export function KeepsakeTinCan({
             aria-hidden="true"
             initial={{ opacity: 0, scale: 0.7 }}
             animate={{
-              opacity: prefersReducedMotion ? 0.85 : [0.7, 0.95, 0.7],
-              scale: prefersReducedMotion ? 1 : [0.96, 1.06, 0.96],
+              opacity: shouldGlowOpen ? [0.7, 0.95, 0.7] : 0.85,
+              scale: shouldGlowOpen ? [0.96, 1.06, 0.96] : 1,
             }}
             exit={{ opacity: 0, scale: 0.7 }}
             transition={
-              prefersReducedMotion
-                ? { duration: 0.2 }
-                : { duration: 3.2, repeat: Infinity, ease: "easeInOut" }
+              shouldGlowOpen
+                ? { duration: 3.2, repeat: Infinity, ease: "easeInOut" }
+                : { duration: 0.2 }
             }
-            className="pointer-events-none absolute left-1/2 -top-8 z-[18] h-32 w-[90%] -translate-x-1/2 rounded-full blur-xl"
+            className="pointer-events-none absolute left-1/2 -top-10 z-[18] h-36 w-[96%] -translate-x-1/2 rounded-full"
             style={{
               background:
-                "radial-gradient(circle, rgba(255, 240, 198, 0.85) 0%, rgba(244, 178, 190, 0.45) 48%, transparent 76%)",
+                "radial-gradient(circle, rgba(255, 240, 198, 0.85) 0%, rgba(244, 178, 190, 0.45) 45%, transparent 72%)",
             }}
           />
         )}

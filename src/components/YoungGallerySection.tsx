@@ -1,12 +1,14 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
-import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { Clock, RotateCcw, Sparkles, X } from "lucide-react";
+import { AnimatePresence, motion, useInView, useReducedMotion } from "framer-motion";
+import { Clock, Images, RotateCcw, Sparkles, X } from "lucide-react";
 import { BIRTHDAY_CONFIG } from "@/config/birthday";
 import type { GalleryImage } from "@/lib/gallery";
 import { KeepsakeTinCan } from "@/components/KeepsakeTinCan";
+import type { DrumItem } from "@/components/ui/word-drum";
+import { PhotoDetailsModal } from "@/components/PhotoDetailsModal";
 import {
   CherryPair,
   PicnicBasket,
@@ -40,10 +42,10 @@ const EASE_SMOOTH: [number, number, number, number] = [0.22, 1, 0.36, 1];
 const POLAROID_SPRING = { type: "spring" as const, stiffness: 140, damping: 18, mass: 0.9 };
 
 const POLAROID_FAN = [
-  { xLg: -168, xMd: -162, xSm: -116, xXs: -88, yDesktop: -18, yMobile: -6, rotate: -6 },
+  { xLg: -190, xMd: -162, xSm: -116, xXs: -88, yDesktop: -18, yMobile: -6, rotate: -6 },
   { xLg: 0, xMd: -54, xSm: -38, xXs: -29, yDesktop: -34, yMobile: -24, rotate: 0 },
-  { xLg: 168, xMd: 54, xSm: 38, xXs: 29, yDesktop: -16, yMobile: -22, rotate: 6 },
-  { xLg: 296, xMd: 162, xSm: 116, xXs: 88, yDesktop: 4, yMobile: -4, rotate: 11 },
+  { xLg: 190, xMd: 54, xSm: 38, xXs: 29, yDesktop: -16, yMobile: -22, rotate: 6 },
+  { xLg: 340, xMd: 162, xSm: 116, xXs: 88, yDesktop: 4, yMobile: -4, rotate: 11 },
 ];
 
 // 6 compact square wax-sealed & flower-stamped cards fanned around the opened tin (matching 2.3s-4.2s storyboard)
@@ -84,8 +86,20 @@ export function YoungGallerySection({
   const [tier, setTier] = useState<ViewportTier>("lg");
   const [pullOffset, setPullOffset] = useState(0);
   const [selectedNote, setSelectedNote] = useState<{ label: string; message: string } | null>(null);
+  const [detailIndex, setDetailIndex] = useState<number | null>(null);
   const dragStartY = useRef<number | null>(null);
   const replayTimerRef = useRef<number | null>(null);
+
+  const drumItems: DrumItem[] = useMemo(
+    () =>
+      images.map((img) => ({
+        src: img.src,
+        alt: img.alt,
+        title: img.title,
+        caption: img.dateLabel ? `${img.dateLabel} — ${img.caption}` : img.caption,
+      })),
+    [images],
+  );
 
   useEffect(() => {
     const syncTier = () => setTier(getViewportTier(window.innerWidth));
@@ -153,8 +167,13 @@ export function YoungGallerySection({
     }
   };
 
+  const sectionRef = useRef<HTMLElement | null>(null);
+  const isGalleryInView = useInView(sectionRef, { margin: "160px 0px" });
+  const shouldAnimateLoop = isGalleryInView && !prefersReducedMotion;
+
   return (
     <section
+      ref={sectionRef}
       id="young-gallery"
       className="relative flex min-h-[100svh] flex-col justify-center overflow-hidden py-20 sm:py-24"
       style={{
@@ -188,7 +207,7 @@ export function YoungGallerySection({
       />
 
       {/* Ambient gentle sparkles when opened */}
-      {isOpen && !prefersReducedMotion && (
+      {isOpen && shouldAnimateLoop && (
         <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
           {AMBIENT_SPARKLES.map((sp) => (
             <motion.span
@@ -223,9 +242,6 @@ export function YoungGallerySection({
           <h2 className="mt-3 font-serif text-4xl font-semibold tracking-tight text-[#3F3027] sm:text-5xl">
             {BIRTHDAY_CONFIG.youngSection.title}
           </h2>
-          <p className="mt-2 font-serif text-lg italic leading-relaxed text-[#6E5849] sm:text-xl">
-            {BIRTHDAY_CONFIG.youngSection.subtitle}
-          </p>
         </motion.div>
 
         {/* Interactive Picnic Table Stage */}
@@ -237,8 +253,8 @@ export function YoungGallerySection({
           {/* Gently Animated Picnic Corner Props */}
           <motion.div
             aria-hidden="true"
-            animate={prefersReducedMotion ? undefined : { rotate: [-6, -3, -6] }}
-            transition={{ duration: 6, repeat: Infinity, ease: "easeInOut" }}
+            animate={shouldAnimateLoop ? { rotate: [-6, -3, -6] } : { rotate: -6 }}
+            transition={shouldAnimateLoop ? { duration: 6, repeat: Infinity, ease: "easeInOut" } : { duration: 0.25 }}
             className="pointer-events-none absolute left-0 top-0 z-10 sm:left-2 sm:top-2"
           >
             <WildflowerBouquet className="h-20 w-16 opacity-90 min-[390px]:h-24 min-[390px]:w-20 sm:h-40 sm:w-32" />
@@ -246,8 +262,8 @@ export function YoungGallerySection({
 
           <motion.div
             aria-hidden="true"
-            animate={prefersReducedMotion ? undefined : { y: [0, -4, 0], rotate: [6, 8, 6] }}
-            transition={{ duration: 5.5, repeat: Infinity, ease: "easeInOut" }}
+            animate={shouldAnimateLoop ? { y: [0, -4, 0], rotate: [6, 8, 6] } : { y: 0, rotate: 6 }}
+            transition={shouldAnimateLoop ? { duration: 5.5, repeat: Infinity, ease: "easeInOut" } : { duration: 0.25 }}
             className="pointer-events-none absolute right-0 top-0 z-10 sm:right-4 sm:top-2"
           >
             <PinkLemonadeJar className="h-22 w-16 opacity-90 min-[390px]:h-26 min-[390px]:w-20 sm:h-44 sm:w-32" />
@@ -257,8 +273,8 @@ export function YoungGallerySection({
 
           <motion.div
             aria-hidden="true"
-            animate={prefersReducedMotion ? undefined : { rotate: [0, 3, 0, -2, 0] }}
-            transition={{ duration: 5.2, repeat: Infinity, ease: "easeInOut" }}
+            animate={shouldAnimateLoop ? { rotate: [0, 3, 0, -2, 0] } : { rotate: 0 }}
+            transition={shouldAnimateLoop ? { duration: 5.2, repeat: Infinity, ease: "easeInOut" } : { duration: 0.25 }}
             className="pointer-events-none absolute bottom-1 right-1 z-10 sm:bottom-4 sm:right-6"
           >
             <CherryPair className="h-14 w-14 opacity-95 min-[390px]:h-16 min-[390px]:w-16 sm:h-24 sm:w-24" />
@@ -315,7 +331,12 @@ export function YoungGallerySection({
                         }}
                         className="group absolute z-[35]"
                       >
-                        <div className="paper-grain relative flex w-[78px] flex-col rounded-sm border border-[#DFCBB0] bg-[#FFFDF9] p-1 pb-2 shadow-[0_18px_36px_-12px_rgba(63,48,39,0.34)] transition-transform duration-300 hover:-translate-y-2 hover:scale-105 min-[430px]:w-[96px] min-[430px]:p-1.5 min-[430px]:pb-2.5 sm:w-[136px] lg:w-[156px] lg:p-2 lg:pb-4">
+                        <button
+                          type="button"
+                          onClick={() => setDetailIndex(idx)}
+                          aria-label={`View photo details for ${image.title}`}
+                          className="paper-grain relative flex w-[78px] cursor-pointer touch-manipulation flex-col rounded-sm border border-[#DFCBB0] bg-[#FFFDF9] p-1 pb-2 text-left shadow-[0_18px_36px_-12px_rgba(63,48,39,0.34)] transition-transform duration-300 hover:-translate-y-2 hover:scale-105 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8F2345] min-[430px]:w-[96px] min-[430px]:p-1.5 min-[430px]:pb-2.5 sm:w-[136px] lg:w-[156px] lg:p-2 lg:pb-4"
+                        >
                           <div className="relative aspect-[4/5] w-full overflow-hidden rounded-[2px] bg-[#EFE4D3]">
                             <Image
                               src={image.src}
@@ -328,7 +349,7 @@ export function YoungGallerySection({
                           <span className="mt-1.5 block font-script text-[12px] leading-tight text-[#8F2345] sm:mt-2 sm:text-base">
                             {image.title}
                           </span>
-                        </div>
+                        </button>
                       </motion.figure>
                     );
                   })}
@@ -495,7 +516,7 @@ export function YoungGallerySection({
                   className="flex flex-col items-center gap-2.5"
                 >
                   <p className="font-serif text-sm italic text-[#6E5849]">
-                    Tap the ribbon scroll or any sealed mini card
+                    Tap any photo for details, or tap the ribbon &amp; sealed mini cards
                   </p>
                   <div className="flex flex-wrap items-center justify-center gap-2.5">
                     <button
@@ -506,6 +527,16 @@ export function YoungGallerySection({
                       <RotateCcw className="h-3.5 w-3.5" />
                       <span>{replayLabel}</span>
                     </button>
+                    {drumItems.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => setDetailIndex(0)}
+                        className="inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-full border border-[#8F2345]/25 bg-[#FFFDF8]/95 px-5 py-2.5 font-sans text-[11px] font-semibold uppercase tracking-[0.18em] text-[#8F2345] shadow-xs transition hover:border-[#8F2345]/50 hover:bg-[#8F2345] hover:text-[#FFFDF8] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8F2345]"
+                      >
+                        <Images className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>View Photo Details</span>
+                      </button>
+                    )}
                     <button
                       type="button"
                       onClick={handleCloseTin}
@@ -521,6 +552,13 @@ export function YoungGallerySection({
         </div>
       </div>
 
+      <PhotoDetailsModal
+        isOpen={detailIndex !== null}
+        items={drumItems}
+        initialIndex={detailIndex ?? 0}
+        sectionTitle={BIRTHDAY_CONFIG.youngSection.title}
+        onClose={() => setDetailIndex(null)}
+      />
     </section>
   );
 }

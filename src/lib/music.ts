@@ -19,7 +19,7 @@ const AUDIO_EXTENSIONS = new Set([".mp3", ".wav", ".ogg", ".m4a"]);
 
 function formatTrackTitle(filename: string): string {
   const clean = filename.replace(/\.[^/.]+$/, "").replace(/[-_]+/g, " ").trim();
-  return clean.replace(/\b\w/g, (ch) => ch.toUpperCase());
+  return clean.replace(/(^|\s|\()[a-z]/g, (ch) => ch.toUpperCase());
 }
 
 export async function getMusicTracks(): Promise<MusicTrack[]> {

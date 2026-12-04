@@ -48,34 +48,27 @@ export function BirthdayExperience({
   const showScrollPortrait = hasEnteredSite && !prefersReducedMotion;
 
   useEffect(() => {
-    const previousOverflow = document.body.style.overflow;
+    const html = document.documentElement;
+    const body = document.body;
+    const prevHtmlOverflow = html.style.overflow;
+    const prevBodyOverflow = body.style.overflow;
+    const prevHtmlOverscroll = html.style.overscrollBehavior;
+    const prevBodyOverscroll = body.style.overscrollBehavior;
+
     if (showEnvelope || isBannerOpen) {
-      document.body.style.overflow = "hidden";
-    } else {
-      document.body.style.overflow = previousOverflow;
+      html.style.overflow = "hidden";
+      body.style.overflow = "hidden";
+      html.style.overscrollBehavior = "none";
+      body.style.overscrollBehavior = "none";
     }
 
     return () => {
-      document.body.style.overflow = previousOverflow;
+      html.style.overflow = prevHtmlOverflow;
+      body.style.overflow = prevBodyOverflow;
+      html.style.overscrollBehavior = prevHtmlOverscroll;
+      body.style.overscrollBehavior = prevBodyOverscroll;
     };
   }, [showEnvelope, isBannerOpen]);
-
-  const scrollToNextSection = useCallback(() => {
-    const calendarEl = document.getElementById("birthday-calendar");
-    const dobEl = dobAnchorRef.current;
-    if (calendarEl && dobEl) {
-      const calTop = calendarEl.getBoundingClientRect().top + window.scrollY;
-      const dobTop = dobEl.getBoundingClientRect().top + window.scrollY;
-      const idealTop = Math.max(calTop, Math.round(dobTop - window.innerHeight * 0.7));
-      window.scrollTo({
-        top: idealTop,
-        behavior: prefersReducedMotion ? "auto" : "smooth",
-      });
-      return;
-    }
-    const fallbackTarget = calendarEl ?? document.getElementById("music-mixtape");
-    fallbackTarget?.scrollIntoView({ behavior: prefersReducedMotion ? "auto" : "smooth" });
-  }, [prefersReducedMotion]);
 
   const handleEnterSite = useCallback(() => {
     window.scrollTo({ top: 0, behavior: "auto" });
@@ -123,11 +116,10 @@ export function BirthdayExperience({
           />
         )}
 
-        {/* Page 1: Minimalist Home ("HAPPY / BIRTHDAY / KUNY" + Party-Hat Photo + "open me") */}
+        {/* Page 1: Minimalist Home ("HAPPY / BIRTHDAY / KUNY" + Party-Hat Photo) */}
         <HeroSection
           youngImages={youngImages}
           isVisible={!showEnvelope}
-          onExploreMemories={scrollToNextSection}
           heroSlotRef={heroSlotRef}
           hideNativePortrait={showScrollPortrait}
         />

@@ -32,11 +32,16 @@
   --font-display: var(--font-emilys), var(--font-cormorant), serif;
 }
 
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
 body {
   background-color: var(--cream-bg);
   color: var(--ink-primary);
   font-family: var(--font-sans);
   overflow-x: clip;
+  -webkit-tap-highlight-color: transparent;
 }
 
 /* Subtle vintage dotted paper background */

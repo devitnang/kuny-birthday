@@ -95,7 +95,7 @@ export function ScreenRecordWelcomeModal({
               onDismiss();
             }
           }}
-          className="fixed inset-0 z-[60] flex items-center justify-center overflow-y-auto overflow-x-hidden bg-[#3F3027]/20 p-4 backdrop-blur-[2px] sm:p-6"
+          className="fixed inset-0 z-[60] flex items-center justify-center overflow-y-auto overflow-x-hidden overscroll-contain bg-[#3F3027]/20 pb-[max(1rem,env(safe-area-inset-bottom))] pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] pt-[max(1rem,env(safe-area-inset-top))] backdrop-blur-[2px] sm:p-6"
         >
           <motion.div
             role="dialog"
@@ -124,9 +124,9 @@ export function ScreenRecordWelcomeModal({
               type="button"
               onClick={onDismiss}
               aria-label={screenRecordPrompt.closeLabel}
-              className="absolute right-4 top-4 inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border border-[#DFCBB0]/75 bg-[#FFFDF9]/65 text-[#6E5A4C] backdrop-blur-md transition-colors duration-200 hover:border-[#8F2345]/40 hover:bg-[#FFFDF9]/90 hover:text-[#8F2345] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8F2345]"
+              className="absolute right-3 top-3 z-20 inline-flex h-11 w-11 cursor-pointer touch-manipulation items-center justify-center rounded-full border border-[#DFCBB0]/75 bg-[#FFFDF9]/65 text-[#6E5A4C] backdrop-blur-md transition-colors duration-200 hover:border-[#8F2345]/40 hover:bg-[#FFFDF9]/90 hover:text-[#8F2345] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8F2345] sm:right-4 sm:top-4 sm:h-9 sm:w-9"
             >
-              <X className="h-4 w-4" aria-hidden="true" />
+              <X className="pointer-events-none h-4 w-4" aria-hidden="true" />
             </button>
 
             {/* Header icon + eyebrow */}

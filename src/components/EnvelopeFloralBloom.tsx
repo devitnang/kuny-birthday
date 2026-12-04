@@ -257,7 +257,7 @@ function FlowerSpriteItem({ item }: { item: BouquetItem }) {
         alt=""
         decoding="async"
         draggable={false}
-        className="h-full w-full select-none object-contain drop-shadow-[0_10px_22px_rgba(68,36,24,0.22)]"
+        className="h-full w-full select-none object-contain"
       />
     </motion.div>
   );
@@ -324,10 +324,14 @@ export function EnvelopeFloralBloom() {
         className="pointer-events-none fixed inset-0 bg-[#FCEEE4]/65 backdrop-blur-[2px]"
       />
 
-      {/* Left 50% of flowers — parts offscreen to the left */}
+      {/* Left 50% of flowers — parts offscreen to the left (single composite drop-shadow keeps mobile 60fps) */}
       <motion.div
         variants={LEFT_WING_VARIANTS}
-        className="pointer-events-none fixed inset-0 will-change-transform"
+        style={{
+          backfaceVisibility: "hidden",
+          WebkitBackfaceVisibility: "hidden",
+        }}
+        className="pointer-events-none fixed inset-0 drop-shadow-[0_10px_20px_rgba(68,36,24,0.2)] will-change-transform"
       >
         {LEFT_BOUQUET_HALF.map((item) => (
           <FlowerSpriteItem key={item.id} item={item} />
@@ -337,7 +341,11 @@ export function EnvelopeFloralBloom() {
       {/* Right 50% of flowers — parts offscreen to the right */}
       <motion.div
         variants={RIGHT_WING_VARIANTS}
-        className="pointer-events-none fixed inset-0 will-change-transform"
+        style={{
+          backfaceVisibility: "hidden",
+          WebkitBackfaceVisibility: "hidden",
+        }}
+        className="pointer-events-none fixed inset-0 drop-shadow-[0_10px_20px_rgba(68,36,24,0.2)] will-change-transform"
       >
         {RIGHT_BOUQUET_HALF.map((item) => (
           <FlowerSpriteItem key={item.id} item={item} />

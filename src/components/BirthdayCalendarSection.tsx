@@ -1,7 +1,7 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
-import { motion, useReducedMotion } from "framer-motion";
+import React, { useMemo, useRef, useState } from "react";
+import { motion, useInView, useReducedMotion } from "framer-motion";
 import { ArrowDown, CalendarHeart, Music2 } from "lucide-react";
 import { BIRTHDAY_CONFIG } from "@/config/birthday";
 import type { GalleryImage } from "@/lib/gallery";
@@ -96,6 +96,9 @@ export function BirthdayCalendarSection({
   onLayoutSettled,
 }: BirthdayCalendarSectionProps) {
   const prefersReducedMotion = useReducedMotion();
+  const localSectionRef = useRef<HTMLElement | null>(null);
+  const isCalendarInView = useInView(localSectionRef, { margin: "160px 0px" });
+  const shouldAnimateLoop = isCalendarInView && !prefersReducedMotion;
   const { calendarSection } = BIRTHDAY_CONFIG;
   const { featuredYoungImage, isSundaeCloseup } = pickFeaturedYoungPortrait(youngImages);
 
@@ -118,16 +121,30 @@ export function BirthdayCalendarSection({
 
   return (
     <section
-      ref={sectionRef}
+      ref={(node) => {
+        localSectionRef.current = node;
+        if (sectionRef) {
+          sectionRef.current = node;
+        }
+      }}
       id="birthday-calendar"
       aria-label="Birthday calendar for January 19"
       className="relative overflow-x-clip border-t border-[#E9DAC5]/75 bg-[#FAF5EE] py-14 sm:py-24"
     >
-      {/* Soft pastel ambient lighting blobs (GPU only, zero layout impact) */}
+      {/* Soft pastel ambient lighting orbs (radial gradients avoid large blur-3xl GPU textures) */}
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
-        <div className="absolute -left-24 top-10 h-72 w-72 rounded-full bg-[#F5C6D4]/30 blur-3xl" />
-        <div className="absolute -right-20 bottom-12 h-80 w-80 rounded-full bg-[#FCF0C9]/55 blur-3xl" />
-        <div className="absolute left-1/2 top-1/3 h-64 w-96 -translate-x-1/2 rounded-full bg-[#DDE9DF]/30 blur-3xl" />
+        <div
+          className="absolute -left-24 top-10 h-96 w-96 rounded-full"
+          style={{ background: "radial-gradient(circle, rgba(245,198,212,0.34) 0%, transparent 68%)" }}
+        />
+        <div
+          className="absolute -right-20 bottom-12 h-[420px] w-[420px] rounded-full"
+          style={{ background: "radial-gradient(circle, rgba(252,240,201,0.62) 0%, transparent 68%)" }}
+        />
+        <div
+          className="absolute left-1/2 top-1/3 h-80 w-[480px] -translate-x-1/2 rounded-full"
+          style={{ background: "radial-gradient(ellipse at center, rgba(221,233,223,0.38) 0%, transparent 68%)" }}
+        />
       </div>
 
       <div className="relative z-10 mx-auto max-w-5xl px-4 sm:px-8">
@@ -244,7 +261,7 @@ export function BirthdayCalendarSection({
                       }`}
                     >
                       {/* Pulsing soft glow halo on 19-Jan Date of Birth */}
-                      {isBirthday && !prefersReducedMotion && (
+                      {isBirthday && shouldAnimateLoop && (
                         <motion.span
                           aria-hidden="true"
                           animate={{ scale: [1, 1.18, 1], opacity: [0.5, 0, 0.5] }}
@@ -344,14 +361,14 @@ export function BirthdayCalendarSection({
             <motion.span
               aria-hidden="true"
               animate={
-                prefersReducedMotion
-                  ? undefined
-                  : { y: [0, -2.5, 0], rotate: [-7, 7, -7] }
+                shouldAnimateLoop
+                  ? { y: [0, -2.5, 0], rotate: [-7, 7, -7] }
+                  : { y: 0, rotate: 0 }
               }
               transition={
-                prefersReducedMotion
-                  ? undefined
-                  : { duration: 2.4, repeat: Infinity, ease: "easeInOut" }
+                shouldAnimateLoop
+                  ? { duration: 2.4, repeat: Infinity, ease: "easeInOut" }
+                  : { duration: 0.2 }
               }
               className="inline-flex text-[#8F2345]"
             >
@@ -363,14 +380,14 @@ export function BirthdayCalendarSection({
             <motion.span
               aria-hidden="true"
               animate={
-                prefersReducedMotion
-                  ? undefined
-                  : { y: [0, 4, 0] }
+                shouldAnimateLoop
+                  ? { y: [0, 4, 0] }
+                  : { y: 0 }
               }
               transition={
-                prefersReducedMotion
-                  ? undefined
-                  : { duration: 1.6, repeat: Infinity, ease: "easeInOut" }
+                shouldAnimateLoop
+                  ? { duration: 1.6, repeat: Infinity, ease: "easeInOut" }
+                  : { duration: 0.2 }
               }
               className="inline-flex text-[#8F2345]"
             >

@@ -114,7 +114,7 @@ export function ContactTelegramSection({ onReplayEnvelope }: ContactTelegramSect
   return (
     <section
       id="contact"
-      className="relative overflow-hidden bg-dotted-cream pb-14 pt-20 sm:pb-20 sm:pt-32"
+      className="relative overflow-hidden bg-dotted-cream pb-32 pt-20 sm:pb-32 sm:pt-32"
     >
       <div className="relative mx-auto max-w-3xl px-4 sm:px-8">
         {/* Soft ambient glows behind the form so the frosted glass blur shows depth */}
@@ -220,7 +220,7 @@ export function ContactTelegramSection({ onReplayEnvelope }: ContactTelegramSect
                       syncLiveValidation(next, contact, message);
                     }}
                     placeholder="e.g., Sokha, Bestie..."
-                    className="mt-2 min-h-[44px] w-full scroll-mt-24 rounded-xl border border-[#DFCBB0]/85 bg-[#FFFDF9]/55 px-4 py-3 font-sans text-sm text-[#3F3027] backdrop-blur-sm placeholder:text-[#7D6656] focus:border-[#8F2345] focus:bg-[#FFFDF9]/90 focus:outline-none focus:ring-2 focus:ring-[#8F2345]/20 aria-[invalid=true]:border-[#8F2345]"
+                    className="mt-2 min-h-[44px] w-full scroll-mt-24 rounded-xl border border-[#DFCBB0]/85 bg-[#FFFDF9]/55 px-4 py-3 font-sans text-base text-[#3F3027] backdrop-blur-sm placeholder:text-[#7D6656] focus:border-[#8F2345] focus:bg-[#FFFDF9]/90 focus:outline-none focus:ring-2 focus:ring-[#8F2345]/20 aria-[invalid=true]:border-[#8F2345] sm:text-sm"
                   />
                   {fieldErrors.name && (
                     <p id="sender-name-error" role="alert" className="mt-1.5 font-sans text-xs text-[#8F2345]">
@@ -255,7 +255,7 @@ export function ContactTelegramSection({ onReplayEnvelope }: ContactTelegramSect
                       syncLiveValidation(name, next, message);
                     }}
                     placeholder="@username or email"
-                    className="mt-2 min-h-[44px] w-full scroll-mt-24 rounded-xl border border-[#DFCBB0]/85 bg-[#FFFDF9]/55 px-4 py-3 font-sans text-sm text-[#3F3027] backdrop-blur-sm placeholder:text-[#7D6656] focus:border-[#8F2345] focus:bg-[#FFFDF9]/90 focus:outline-none focus:ring-2 focus:ring-[#8F2345]/20 aria-[invalid=true]:border-[#8F2345]"
+                    className="mt-2 min-h-[44px] w-full scroll-mt-24 rounded-xl border border-[#DFCBB0]/85 bg-[#FFFDF9]/55 px-4 py-3 font-sans text-base text-[#3F3027] backdrop-blur-sm placeholder:text-[#7D6656] focus:border-[#8F2345] focus:bg-[#FFFDF9]/90 focus:outline-none focus:ring-2 focus:ring-[#8F2345]/20 aria-[invalid=true]:border-[#8F2345] sm:text-sm"
                   />
                   {fieldErrors.contact && (
                     <p id="sender-contact-error" role="alert" className="mt-1.5 font-sans text-xs text-[#8F2345]">
@@ -291,7 +291,7 @@ export function ContactTelegramSection({ onReplayEnvelope }: ContactTelegramSect
                     syncLiveValidation(name, contact, next);
                   }}
                   placeholder="Write something sweet for Kuny's birthday or share your feedback..."
-                  className="mt-2 w-full scroll-mt-24 resize-y rounded-xl border border-[#DFCBB0]/85 bg-[#FFFDF9]/55 px-4 py-3 font-sans text-sm leading-relaxed text-[#3F3027] backdrop-blur-sm placeholder:text-[#7D6656] focus:border-[#8F2345] focus:bg-[#FFFDF9]/90 focus:outline-none focus:ring-2 focus:ring-[#8F2345]/20 aria-[invalid=true]:border-[#8F2345]"
+                  className="mt-2 w-full scroll-mt-24 resize-y rounded-xl border border-[#DFCBB0]/85 bg-[#FFFDF9]/55 px-4 py-3 font-sans text-base leading-relaxed text-[#3F3027] backdrop-blur-sm placeholder:text-[#7D6656] focus:border-[#8F2345] focus:bg-[#FFFDF9]/90 focus:outline-none focus:ring-2 focus:ring-[#8F2345]/20 aria-[invalid=true]:border-[#8F2345] sm:text-sm"
                 />
                 {fieldErrors.message && (
                   <p id="sender-message-error" role="alert" className="mt-1.5 font-sans text-xs text-[#8F2345]">

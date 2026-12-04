@@ -270,7 +270,7 @@ const NOISE =
   "url(\"data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .55 0'/></filter><rect width='160' height='160' filter='url(%23n)'/></svg>\")"
 
 const CSS =
-  ".ffl-root{position:relative;overflow:hidden;width:100%;background:var(--ffl-bg);color:#3f3027;font-family:var(--font-sans,ui-sans-serif,system-ui,-apple-system,sans-serif);-webkit-font-smoothing:antialiased;isolation:isolate}" +
+  ".ffl-root{position:relative;overflow:hidden;width:100%;touch-action:pan-y;background:var(--ffl-bg);color:#3f3027;font-family:var(--font-sans,ui-sans-serif,system-ui,-apple-system,sans-serif);-webkit-font-smoothing:antialiased;isolation:isolate}" +
   ".ffl-root img{max-width:none}" +
   ".ffl-glow{position:absolute;inset:0;pointer-events:none;background:radial-gradient(54% 48% at 50% 47%,color-mix(in srgb,var(--ffl-tint) 18%,transparent),transparent 72%)}" +
   ".ffl-rig{position:absolute;inset:0;perspective:1900px}" +
@@ -307,7 +307,7 @@ const CSS =
   ".ffl-spine{position:absolute;z-index:4;left:0;top:0;bottom:0;border-radius:3px 0 0 3px;pointer-events:none;background:linear-gradient(90deg,rgba(255,248,243,.92),rgba(243,216,221,.68) 30%,rgba(255,246,242,.78) 34%,rgba(222,175,186,.56) 63%,rgba(252,240,238,.64) 67%,rgba(196,136,151,.4));box-shadow:inset 1px 0 0 rgba(255,252,249,.82),-10px 0 24px -12px rgba(143,35,69,.28)}" +
   ".ffl-pclip{position:absolute;left:5.6%;overflow:visible;pointer-events:none;filter:drop-shadow(0 2px 2px rgba(63,48,39,.35))}" +
   ".ffl-bclip{position:absolute;z-index:9;left:0;top:0;overflow:visible;pointer-events:none;filter:drop-shadow(0 6px 8px rgba(63,48,39,.32))}" +
-  ".ffl-hint{position:absolute;left:0;right:0;margin:0 auto;width:max-content;display:flex;align-items:center;gap:.85em;padding:0 16px;border:1px solid rgba(139,117,99,.28);background:rgba(255,253,248,.82);backdrop-filter:blur(4px);cursor:pointer;color:#6e5849;font:inherit;font-size:10px;font-weight:600;line-height:1;letter-spacing:.26em;text-transform:uppercase;border-radius:999px;transition:color .25s,border-color .25s,background-color .25s}" +
+  ".ffl-hint{position:absolute;left:0;right:0;margin:0 auto;width:max-content;display:flex;align-items:center;gap:.85em;padding:0 16px;min-height:44px;border:1px solid rgba(139,117,99,.28);background:rgba(255,253,248,.82);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);cursor:pointer;touch-action:manipulation;color:#6e5849;font:inherit;font-size:10px;font-weight:600;line-height:1;letter-spacing:.26em;text-transform:uppercase;border-radius:999px;transition:color .25s,border-color .25s,background-color .25s}" +
   ".ffl-hint:hover{color:#8f2345;border-color:rgba(143,35,69,.45);background:#fffdf8}" +
   ".ffl-hint:focus-visible{outline:2px solid var(--ffl-accent);outline-offset:2px}" +
   ".ffl-hint i{display:block;width:6px;height:6px;border-radius:50%;background:var(--ffl-accent);box-shadow:0 0 8px color-mix(in srgb,var(--ffl-accent) 60%,transparent)}" +
@@ -659,10 +659,21 @@ export function FrostedFolderLookbook({
           <div
             ref={coverRef}
             className="ffl-cover"
-            style={{ left: SPINE * 100 + "%", transformOrigin: "0 50%" }}
+            style={{
+              left: SPINE * 100 + "%",
+              transformOrigin: "0 50%",
+              willChange: "transform",
+            }}
           >
             <div className="ffl-sheen" aria-hidden="true" />
-            <div ref={faceRef} className="ffl-face">
+            <div
+              ref={faceRef}
+              className="ffl-face"
+              style={{
+                backfaceVisibility: "hidden",
+                WebkitBackfaceVisibility: "hidden",
+              }}
+            >
               <div className="ffl-head">
                 <h3 className="ffl-title">{title}</h3>
                 {subtitle ? <p>{subtitle}</p> : null}

@@ -287,16 +287,25 @@ export function ScrollingBirthdayPortrait({
           transition={{ duration: 5.5, repeat: Infinity, ease: "easeInOut" }}
           className="relative h-full w-full"
         >
-          {/* Soft ambient shadow underneath floating portrait */}
+          {/* Soft ambient shadow underneath floating portrait (radial gradient avoids per-frame scroll blur) */}
           <motion.div
-            style={{ opacity: heroShadowOpacity }}
-            className="pointer-events-none absolute -bottom-3 left-1/2 h-6 w-3/4 -translate-x-1/2 rounded-full bg-[#4A3027] blur-xl"
+            style={{
+              opacity: heroShadowOpacity,
+              background:
+                "radial-gradient(ellipse at center, rgba(74, 48, 39, 0.34) 0%, rgba(74, 48, 39, 0.14) 45%, transparent 72%)",
+            }}
+            className="pointer-events-none absolute -bottom-4 left-1/2 h-8 w-4/5 -translate-x-1/2 rounded-full"
           />
 
           {/* Warm blush aura halo glowing gently once landed on January 19 */}
           <motion.div
-            style={{ opacity: arrivalSparkleOpacity, scale: arrivalSparkleScale }}
-            className="pointer-events-none absolute -inset-3 rounded-full bg-gradient-to-br from-[#F7D7DF]/80 via-[#FCF0C9]/70 to-[#E89EB1]/65 blur-md"
+            style={{
+              opacity: arrivalSparkleOpacity,
+              scale: arrivalSparkleScale,
+              background:
+                "radial-gradient(circle, rgba(247, 215, 223, 0.72) 0%, rgba(252, 240, 201, 0.56) 46%, rgba(232, 158, 177, 0.28) 66%, transparent 78%)",
+            }}
+            className="pointer-events-none absolute -inset-4 rounded-full"
           />
 
           {/* Portrait + Party Hat */}

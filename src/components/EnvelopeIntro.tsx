@@ -2,13 +2,28 @@
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { ArrowRight, Sparkles } from "lucide-react";
+import { Delete, Lock, Unlock } from "lucide-react";
 import { BIRTHDAY_CONFIG } from "@/config/birthday";
 import { BotanicalCluster, WaxSeal } from "@/components/BotanicalAccent";
 import {
   EnvelopeFloralBloom,
   FLOWER_SPRITE_PATHS,
 } from "@/components/EnvelopeFloralBloom";
+import { AmbientSnowfall } from "@/components/AmbientSnowfall";
+
+const UNLOCK_PIN = "1901";
+
+const PASSCODE_KEYS = [
+  { digit: "1", letters: "" },
+  { digit: "2", letters: "ABC" },
+  { digit: "3", letters: "DEF" },
+  { digit: "4", letters: "GHI" },
+  { digit: "5", letters: "JKL" },
+  { digit: "6", letters: "MNO" },
+  { digit: "7", letters: "PQRS" },
+  { digit: "8", letters: "TUV" },
+  { digit: "9", letters: "WXYZ" },
+] as const;
 
 type EnvelopeStage =
   | "idle"
@@ -48,18 +63,26 @@ export function EnvelopeIntro({
   const [stage, setStage] = useState<EnvelopeStage>("idle");
   const [flapBehindLetter, setFlapBehindLetter] = useState(false);
   const [isHovered, setIsHovered] = useState(false);
+  const [pin, setPin] = useState("");
+  const [hasPinError, setHasPinError] = useState(false);
+  const [isUnlocked, setIsUnlocked] = useState(false);
   const timersRef = useRef<number[]>([]);
+  const pinTimerRef = useRef<number | null>(null);
 
   const clearTimers = useCallback(() => {
     for (const id of timersRef.current) {
       window.clearTimeout(id);
     }
     timersRef.current = [];
+    if (pinTimerRef.current !== null) {
+      window.clearTimeout(pinTimerRef.current);
+      pinTimerRef.current = null;
+    }
   }, []);
 
   useEffect(() => {
-    // Pre-decode all 8 watercolor flower sprites while the envelope sits idle
-    for (const src of FLOWER_SPRITE_PATHS) {
+    // Pre-decode floral sprites and lock-screen background photo while envelope sits idle
+    for (const src of [...FLOWER_SPRITE_PATHS, "/assets/images/IMG_8374.jpg"]) {
       const img = new window.Image();
       img.src = src;
     }
@@ -68,11 +91,12 @@ export function EnvelopeIntro({
 
   const handleSkip = useCallback(() => {
     clearTimers();
-    onEnterSite();
-  }, [clearTimers, onEnterSite]);
+    setFlapBehindLetter(true);
+    setStage("letterExpanded");
+  }, [clearTimers]);
 
   useEffect(() => {
-    if (disableEscapeShortcut) return;
+    if (disableEscapeShortcut || stage === "letterExpanded") return;
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         handleSkip();
@@ -80,7 +104,75 @@ export function EnvelopeIntro({
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [disableEscapeShortcut, handleSkip]);
+  }, [disableEscapeShortcut, handleSkip, stage]);
+
+  const handlePinInputChange = useCallback(
+    (rawValue: string) => {
+      if (isUnlocked || hasPinError) return;
+      const digits = rawValue.replace(/\D/g, "").slice(0, 4);
+      setPin(digits);
+
+      if (digits.length === 4) {
+        if (digits === UNLOCK_PIN) {
+          setIsUnlocked(true);
+          pinTimerRef.current = window.setTimeout(() => {
+            pinTimerRef.current = null;
+            onEnterSite();
+          }, prefersReducedMotion ? 80 : 240);
+        } else {
+          setHasPinError(true);
+          pinTimerRef.current = window.setTimeout(() => {
+            pinTimerRef.current = null;
+            setHasPinError(false);
+            setPin("");
+          }, 560);
+        }
+      }
+    },
+    [hasPinError, isUnlocked, onEnterSite, prefersReducedMotion],
+  );
+
+  const handleDigitPress = useCallback(
+    (digit: string) => {
+      handlePinInputChange(`${pin}${digit}`);
+    },
+    [handlePinInputChange, pin],
+  );
+
+  const handleDeleteDigit = useCallback(() => {
+    if (isUnlocked || hasPinError) return;
+    setPin((prev) => prev.slice(0, -1));
+  }, [hasPinError, isUnlocked]);
+
+  useEffect(() => {
+    if (stage !== "letterExpanded") return;
+
+    const onWindowKeyDown = (event: KeyboardEvent) => {
+      if (event.metaKey || event.ctrlKey || event.altKey) return;
+
+      if (/^[0-9]$/.test(event.key)) {
+        event.preventDefault();
+        handleDigitPress(event.key);
+      } else if (event.key === "Backspace") {
+        event.preventDefault();
+        handleDeleteDigit();
+      }
+    };
+
+    window.addEventListener("keydown", onWindowKeyDown);
+    return () => {
+      window.removeEventListener("keydown", onWindowKeyDown);
+    };
+  }, [handleDeleteDigit, handleDigitPress, stage]);
+
+  const handleBackToEnvelope = useCallback(() => {
+    clearTimers();
+    setPin("");
+    setHasPinError(false);
+    setIsUnlocked(false);
+    setFlapBehindLetter(false);
+    setStage("idle");
+  }, [clearTimers]);
 
   const handleOpenEnvelope = useCallback(() => {
     if (stage !== "idle") return;
@@ -95,7 +187,7 @@ export function EnvelopeIntro({
 
     const t1 = window.setTimeout(() => {
       setStage("flapOpening");
-    }, 260);
+    }, 240);
 
     // Swap top-flap z-index cleanly once it swings past 90 degrees
     const t2 = window.setTimeout(() => {
@@ -104,16 +196,16 @@ export function EnvelopeIntro({
 
     const t3 = window.setTimeout(() => {
       setStage("letterRising");
-    }, 820);
+    }, 720);
 
-    // Full-screen shower of flowers blooming before smoothly parting left & right
+    // Full-screen shower of flowers blooms after the open flap & rising letter moment is clearly visible
     const t4 = window.setTimeout(() => {
       setStage("floralBloom");
-    }, 950);
+    }, 1550);
 
     const t5 = window.setTimeout(() => {
       setStage("letterExpanded");
-    }, 3350);
+    }, 3950);
 
     timersRef.current.push(t1, t2, t3, t4, t5);
   }, [prefersReducedMotion, stage]);
@@ -137,7 +229,7 @@ export function EnvelopeIntro({
       aria-label="Birthday envelope invitation for Kuny"
       initial={{ opacity: 1 }}
       exit={{ opacity: 0, transition: { duration: prefersReducedMotion ? 0.15 : 0.65, ease: EASE_CINEMATIC } }}
-      className="fixed inset-0 z-50 flex flex-col items-center overflow-y-auto overflow-x-hidden bg-dotted-cream px-4 pb-10 pt-16 sm:pt-20"
+      className="fixed inset-0 z-50 flex flex-col items-center overflow-y-auto overflow-x-hidden overscroll-contain bg-dotted-cream pb-[max(2.5rem,env(safe-area-inset-bottom))] pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] pt-[max(4rem,calc(env(safe-area-inset-top)+2.75rem))] sm:pt-[max(5rem,calc(env(safe-area-inset-top)+3rem))]"
     >
       {/* Ambient radial lighting — brightens smoothly as the letter opens */}
       <motion.div
@@ -154,7 +246,7 @@ export function EnvelopeIntro({
         }}
       />
 
-      {/* Subtle warm halo directly behind the envelope/letter */}
+      {/* Subtle warm halo directly behind the envelope/letter (pure radial-gradient avoids full-screen blur-3xl) */}
       <motion.div
         aria-hidden="true"
         animate={{
@@ -162,10 +254,10 @@ export function EnvelopeIntro({
           scale: isOpening ? 1.2 : 1,
         }}
         transition={{ duration: 1, ease: EASE_CINEMATIC }}
-        className="pointer-events-none fixed left-1/2 top-1/2 h-[420px] w-[420px] -translate-x-1/2 -translate-y-1/2 rounded-full blur-3xl sm:h-[560px] sm:w-[560px]"
+        className="pointer-events-none fixed left-1/2 top-1/2 h-[420px] w-[420px] -translate-x-1/2 -translate-y-1/2 rounded-full sm:h-[560px] sm:w-[560px]"
         style={{
           background:
-            "radial-gradient(circle, rgba(255, 245, 228, 0.95) 0%, rgba(243, 219, 204, 0.38) 45%, transparent 75%)",
+            "radial-gradient(circle, rgba(255, 245, 228, 0.95) 0%, rgba(243, 219, 204, 0.38) 45%, transparent 72%)",
         }}
       />
 
@@ -200,16 +292,18 @@ export function EnvelopeIntro({
         </div>
       )}
 
-      {/* Top-right Skip Intro button */}
-      <div className="fixed right-5 top-5 z-50 sm:right-9 sm:top-8">
-        <button
-          type="button"
-          onClick={handleSkip}
-          className="group inline-flex items-center gap-1.5 rounded-full border border-[#8B7563]/25 bg-[#FAF4EA]/85 px-4 py-2 font-sans text-[11px] font-semibold tracking-[0.2em] text-[#8B7563] backdrop-blur-sm transition-all duration-200 hover:border-[#8B7563]/50 hover:bg-[#FFFDF9] hover:text-[#654E3E] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8F2345]"
-        >
-          <span>{BIRTHDAY_CONFIG.envelope.skipLabel}</span>
-        </button>
-      </div>
+      {/* Top-right Skip Intro button (jumps cleanly to the PIN lock screen) */}
+      {stage !== "letterExpanded" && (
+        <div className="fixed right-[max(1.25rem,env(safe-area-inset-right))] top-[max(1.25rem,env(safe-area-inset-top))] z-50 sm:right-[max(2.25rem,env(safe-area-inset-right))] sm:top-[max(2rem,env(safe-area-inset-top))]">
+          <button
+            type="button"
+            onClick={handleSkip}
+            className="group inline-flex min-h-[44px] cursor-pointer touch-manipulation items-center gap-1.5 rounded-full border border-[#8B7563]/25 bg-[#FAF4EA]/85 px-4 py-2 font-sans text-[11px] font-semibold tracking-[0.2em] text-[#8B7563] backdrop-blur-sm transition-all duration-200 hover:border-[#8B7563]/50 hover:bg-[#FFFDF9] hover:text-[#654E3E] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8F2345] sm:min-h-[38px]"
+          >
+            <span>{BIRTHDAY_CONFIG.envelope.skipLabel}</span>
+          </button>
+        </div>
+      )}
 
       {/* Full-screen floral bloom overlay right before letter expands */}
       <AnimatePresence>
@@ -260,17 +354,21 @@ export function EnvelopeIntro({
                 onMouseLeave={() => setIsHovered(false)}
                 disabled={isOpening}
                 aria-label="Open romantic birthday envelope for Kuny"
-                className="group relative cursor-pointer rounded-xl focus-visible:outline-2 focus-visible:outline-offset-8 focus-visible:outline-[#8F2345] disabled:cursor-default"
-                style={{ perspective: "1400px" }}
+                className="group relative cursor-pointer touch-manipulation rounded-xl focus-visible:outline-2 focus-visible:outline-offset-8 focus-visible:outline-[#8F2345] disabled:cursor-default"
               >
-                {/* Envelope geometry container */}
-                <div className="relative aspect-[426/292] w-[min(calc(100vw-2rem),312px)] sm:h-[268px] sm:w-[392px] md:h-[292px] md:w-[426px]">
-                  {/* Back paper panel (z-10) */}
+                {/* Envelope geometry container (flat stacking context preserves clean z-index layers while flap handles its own 3D fold) */}
+                <div
+                  className="relative aspect-[426/292] w-[min(calc(100vw-2rem),312px)] sm:h-[268px] sm:w-[392px] md:h-[292px] md:w-[426px]"
+                  style={{ perspective: "1400px", WebkitPerspective: 1400 }}
+                >
+                  {/* Back paper panel & inner dotted throat lining (z-10) */}
                   <div
-                    className="paper-grain absolute inset-0 z-10 rounded-lg border border-[#DEC9AC] shadow-[0_18px_40px_-14px_rgba(92,69,48,0.22)]"
+                    className="paper-grain absolute inset-[1px] z-10 overflow-hidden rounded-[7px] shadow-[0_18px_40px_-14px_rgba(92,69,48,0.22)]"
                     style={{
-                      background:
-                        "linear-gradient(160deg, #EEDCC3 0%, #E6CFAF 55%, #DFC6A3 100%)",
+                      backgroundColor: "#E8D4B7",
+                      backgroundImage:
+                        "radial-gradient(rgba(255, 250, 240, 0.72) 1.55px, transparent 1.55px), linear-gradient(160deg, #EEDCC3 0%, #E4CCB0 55%, #DBC19E 100%)",
+                      backgroundSize: "16px 16px, 100% 100%",
                     }}
                   >
                     {/* Subtle inside-top border trim */}
@@ -294,9 +392,6 @@ export function EnvelopeIntro({
                       </p>
                       <p className="mt-1.5 font-script text-xl text-[#8F2345] sm:text-2xl">
                         {BIRTHDAY_CONFIG.letter.greeting}
-                      </p>
-                      <p className="mt-1.5 line-clamp-2 font-serif text-xs italic leading-relaxed text-[#7A6351] sm:text-sm">
-                        {BIRTHDAY_CONFIG.letter.paragraphs[0]}
                       </p>
                     </div>
                   </motion.div>
@@ -368,14 +463,15 @@ export function EnvelopeIntro({
                   {/* Hinged Top Triangular Flap (3D rotateX) */}
                   <motion.div
                     initial={{ rotateX: 0 }}
-                    animate={{ rotateX: isFlapOpen ? 176 : 0 }}
+                    animate={{ rotateX: isFlapOpen ? 180 : 0 }}
                     transition={{
-                      duration: prefersReducedMotion ? 0.1 : 0.78,
+                      duration: prefersReducedMotion ? 0.1 : 0.74,
                       ease: EASE_CINEMATIC,
                     }}
                     style={{
                       transformOrigin: "top center",
                       transformStyle: "preserve-3d",
+                      WebkitTransformStyle: "preserve-3d",
                       zIndex: flapBehindLetter ? 15 : 40,
                     }}
                     className="pointer-events-none absolute inset-x-0 top-0 h-[58%]"
@@ -383,7 +479,11 @@ export function EnvelopeIntro({
                     {/* Front face of top flap */}
                     <div
                       className="absolute inset-0"
-                      style={{ backfaceVisibility: "hidden" }}
+                      style={{
+                        backfaceVisibility: "hidden",
+                        WebkitBackfaceVisibility: "hidden",
+                        transform: "translateZ(0.5px)",
+                      }}
                     >
                       <svg
                         viewBox="0 0 400 160"
@@ -415,12 +515,13 @@ export function EnvelopeIntro({
                       </svg>
                     </div>
 
-                    {/* Inner lining face visible after flap rotates open */}
+                    {/* Inner lining face: rotateY(180deg) keeps base at top seam so parent rotateX(180deg) points tip upward */}
                     <div
                       className="absolute inset-0"
                       style={{
                         backfaceVisibility: "hidden",
-                        transform: "rotateX(180deg)",
+                        WebkitBackfaceVisibility: "hidden",
+                        transform: "rotateY(180deg) translateZ(0.5px)",
                       }}
                     >
                       <svg
@@ -429,17 +530,32 @@ export function EnvelopeIntro({
                         className="h-full w-full"
                         aria-hidden="true"
                       >
+                        <defs>
+                          <linearGradient id="liningBaseGrad" x1="50%" y1="0%" x2="50%" y2="100%">
+                            <stop offset="0%" stopColor="#E4CFAF" />
+                            <stop offset="65%" stopColor="#EBD8BD" />
+                            <stop offset="100%" stopColor="#F2E4CE" />
+                          </linearGradient>
+                          <pattern id="liningDots" width="16" height="16" patternUnits="userSpaceOnUse">
+                            <circle cx="8" cy="8" r="1.5" fill="#FFFDF8" fillOpacity="0.72" />
+                          </pattern>
+                        </defs>
                         <path
                           d="M0,4 Q0,0 6,0 L394,0 Q400,0 400,4 L212,146 Q200,155 188,146 Z"
-                          fill="#EDE0CC"
+                          fill="url(#liningBaseGrad)"
                           stroke="#D8C2A4"
                           strokeWidth="1"
                         />
-                        {/* Soft romantic diagonal lining pattern */}
                         <path
-                          d="M40,12 L200,130 L360,12"
+                          d="M0,4 Q0,0 6,0 L394,0 Q400,0 400,4 L212,146 Q200,155 188,146 Z"
+                          fill="url(#liningDots)"
+                        />
+                        {/* Soft romantic stitched lining detail */}
+                        <path
+                          d="M36,12 L200,132 L364,12"
                           fill="none"
-                          stroke="#D5BC9B"
+                          stroke="#C8AD8B"
+                          strokeOpacity="0.75"
                           strokeDasharray="3 4"
                           strokeWidth="1"
                         />
@@ -472,12 +588,12 @@ export function EnvelopeIntro({
                 </div>
               </button>
 
-              {/* Soft floating shadow underneath envelope */}
+              {/* Soft floating shadow underneath envelope (radial gradient eliminates animated blur-xl) */}
               <motion.div
                 aria-hidden="true"
                 animate={
                   stage === "idle" && !prefersReducedMotion
-                    ? { scale: [1, 0.92, 1], opacity: [0.34, 0.22, 0.34] }
+                    ? { scale: [1, 0.92, 1], opacity: [0.36, 0.24, 0.36] }
                     : { scale: 0.98, opacity: 0.24 }
                 }
                 transition={
@@ -485,7 +601,11 @@ export function EnvelopeIntro({
                     ? { duration: 4.2, repeat: Infinity, ease: "easeInOut" }
                     : { duration: 0.4 }
                 }
-                className="mt-7 h-5 w-[240px] rounded-full bg-[#7A5E47]/35 blur-xl sm:mt-8 sm:w-[320px]"
+                style={{
+                  background:
+                    "radial-gradient(ellipse at center, rgba(122, 94, 71, 0.38) 0%, rgba(122, 94, 71, 0.14) 50%, transparent 74%)",
+                }}
+                className="mt-6 h-8 w-[260px] rounded-full sm:mt-7 sm:w-[340px]"
               />
             </motion.div>
 
@@ -512,98 +632,162 @@ export function EnvelopeIntro({
             </motion.div>
           </motion.div>
         ) : (
-          /* Unfolded / Expanded Romantic Letter Card */
-          <motion.article
-            key="letter-card"
-            initial={{ opacity: 0, y: 22, scale: 0.96 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: -18, scale: 0.98 }}
-            transition={{
-              duration: prefersReducedMotion ? 0.15 : 1.15,
-              ease: [0.32, 0.04, 0.2, 1],
-            }}
-            className="paper-grain relative z-30 my-auto w-full max-w-xl shrink-0 overflow-hidden rounded-2xl border border-[#DFCBB0] bg-[#FFFDF8] p-5 shadow-[0_28px_70px_-18px_rgba(88,63,43,0.24)] sm:p-8"
+          /* Telegram/iOS-style Full-Screen PIN Lock Screen [1901] over IMG_8374.jpg */
+          <motion.div
+            key="pin-lock-screen"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: prefersReducedMotion ? 0.12 : 0.65, ease: EASE_CINEMATIC }}
+            className="fixed inset-0 z-40 flex flex-col items-center justify-between overflow-y-auto overflow-x-hidden bg-[#120D0C] pb-[max(1.25rem,env(safe-area-inset-bottom))] pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] pt-[max(1.5rem,env(safe-area-inset-top))] text-white select-none"
           >
-            {/* Corner floral details inside letter card */}
-            <BotanicalCluster className="pointer-events-none absolute -bottom-6 -left-6 h-32 w-36 opacity-55" />
-            <BotanicalCluster
-              flip
-              className="pointer-events-none absolute -top-6 -right-6 h-28 w-32 rotate-180 opacity-45"
-            />
+            {/* Full-bleed IMG_8374.jpg background with soft blur & atmospheric dark scrim */}
+            <div aria-hidden="true" className="pointer-events-none fixed inset-0 overflow-hidden">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/assets/images/IMG_8374.jpg"
+                alt=""
+                className="h-full w-full scale-105 object-cover object-[50%_72%] blur-[5px]"
+              />
+              <div
+                className="absolute inset-0"
+                style={{
+                  background:
+                    "radial-gradient(circle at 50% 48%, rgba(16, 11, 10, 0.56) 0%, rgba(16, 11, 10, 0.72) 55%, rgba(12, 8, 8, 0.84) 100%)",
+                }}
+              />
+            </div>
 
-            {/* Delicate inner double frame */}
-            <div className="relative rounded-xl border border-[#E9DAC3] bg-[#FFFDF9]/85 px-5 py-6 backdrop-blur-[2px] sm:px-8 sm:py-7">
+            {/* Antigravity snowfall overlay drifting gently over IMG_8374.jpg */}
+            <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-[5]">
+              <AmbientSnowfall />
+            </div>
+
+            <div aria-hidden="true" className="h-2 shrink-0 sm:h-6" />
+
+            {/* Centered Lock Icon + Title + Enter PIN + 4 Circular PIN Dots + iOS Glass Keypad */}
+            <div className="relative z-10 my-auto flex w-full max-w-xs flex-col items-center text-center sm:max-w-sm">
               <motion.div
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: prefersReducedMotion ? 0 : 0.22, duration: 0.7 }}
-                className="flex items-center justify-between gap-3 border-b border-[#EDE0CE] pb-3.5"
+                initial={prefersReducedMotion ? false : { scale: 0.9, opacity: 0 }}
+                animate={{ scale: isUnlocked ? 1.08 : 1, opacity: 1 }}
+                transition={{ duration: 0.35, ease: EASE_CINEMATIC }}
+                className="flex h-10 w-10 items-center justify-center text-white sm:h-12 sm:w-12"
               >
-                <span className="inline-flex items-center gap-1.5 font-sans text-[10px] font-semibold uppercase tracking-[0.26em] text-[#9A826F] sm:text-[11px]">
-                  <Sparkles className="h-3.5 w-3.5 text-[#8F2345]" />
-                  {BIRTHDAY_CONFIG.letter.eyebrow}
-                </span>
-                <span className="h-7 w-7 opacity-90">
-                  <WaxSeal className="h-full w-full" />
-                </span>
+                {isUnlocked ? (
+                  <Unlock className="h-7 w-7 stroke-[1.9] sm:h-9 sm:w-9" aria-hidden="true" />
+                ) : (
+                  <Lock className="h-7 w-7 stroke-[1.9] sm:h-9 sm:w-9" aria-hidden="true" />
+                )}
               </motion.div>
 
-              <motion.h2
-                initial={{ opacity: 0, y: 12 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: prefersReducedMotion ? 0 : 0.34, duration: 0.7 }}
-                className="mt-4 font-script text-3xl text-[#8F2345] sm:text-4xl"
-              >
-                {BIRTHDAY_CONFIG.letter.greeting}
-              </motion.h2>
+              <h2 className="mt-1.5 font-sans text-lg font-semibold tracking-tight text-white sm:mt-2 sm:text-[22px]">
+                Unlock to view Kuny&apos;s Birthday
+              </h2>
+              <p className="mt-0.5 font-sans text-xs text-white/75 sm:text-sm">
+                Enter Passcode
+              </p>
 
-              <div className="mt-3.5 space-y-3 font-serif text-[17px] leading-relaxed text-[#5C493B] sm:text-[18.5px]">
-                {BIRTHDAY_CONFIG.letter.paragraphs.map((paragraph, index) => (
-                  <motion.p
-                    key={index}
-                    initial={{ opacity: 0, y: 10 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{
-                      delay: prefersReducedMotion ? 0 : 0.48 + index * 0.14,
-                      duration: 0.7,
-                    }}
-                  >
-                    {paragraph}
-                  </motion.p>
-                ))}
+              {/* 4 Circular PIN Dots */}
+              <motion.div
+                role="status"
+                aria-label={`${pin.length} of 4 PIN digits entered`}
+                animate={
+                  hasPinError && !prefersReducedMotion
+                    ? { x: [0, -10, 10, -8, 8, -4, 4, 0] }
+                    : { x: 0 }
+                }
+                transition={{ duration: 0.42, ease: "easeInOut" }}
+                className="mt-4 flex items-center justify-center gap-4 sm:mt-5 sm:gap-5"
+              >
+                {[0, 1, 2, 3].map((dotIdx) => {
+                  const isFilled = dotIdx < pin.length;
+                  return (
+                    <span
+                      key={dotIdx}
+                      className={`block h-3.5 w-3.5 rounded-full border-2 transition-all duration-150 sm:h-4 sm:w-4 ${
+                        hasPinError
+                          ? "border-[#FF9DB2] bg-[#FF9DB2]/80"
+                          : isFilled
+                            ? "scale-110 border-white bg-white shadow-[0_0_12px_rgba(255,255,255,0.45)]"
+                            : "border-white/85 bg-transparent"
+                      }`}
+                    />
+                  );
+                })}
+              </motion.div>
+
+              <div className="mt-1.5 min-h-[20px] font-sans text-xs tracking-wide sm:mt-2" aria-live="polite">
+                {hasPinError && (
+                  <span className="text-[#FFB3C2]">
+                    Incorrect PIN — hint: Kuny&apos;s birthday (DDMM)
+                  </span>
+                )}
               </div>
 
-              <motion.div
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: prefersReducedMotion ? 0 : 0.9, duration: 0.7 }}
-                className="mt-5 border-t border-[#EDE0CE] pt-4"
+              {/* Frosted Glass Numeric Keypad (1-9, 0, Delete) */}
+              <div
+                role="group"
+                aria-label="Passcode numeric keypad"
+                className="mt-3 grid grid-cols-3 gap-x-5 gap-y-2.5 min-[375px]:gap-x-6 min-[375px]:gap-y-3 sm:mt-4 sm:gap-x-7 sm:gap-y-3.5"
               >
-                <p className="font-serif text-base italic text-[#8B7563]">
-                  {BIRTHDAY_CONFIG.letter.closing}
-                </p>
-                <p className="mt-0.5 font-script text-2xl text-[#6A4D3E]">
-                  {BIRTHDAY_CONFIG.letter.signature}
-                </p>
-              </motion.div>
+                {PASSCODE_KEYS.map(({ digit, letters }) => (
+                  <button
+                    key={digit}
+                    type="button"
+                    onClick={() => handleDigitPress(digit)}
+                    aria-label={letters ? `${digit} ${letters}` : digit}
+                    className="flex h-[58px] w-[58px] cursor-pointer touch-manipulation flex-col items-center justify-center rounded-full border border-white/30 bg-white/14 text-white shadow-[inset_0_1px_1px_rgba(255,255,255,0.45),0_8px_24px_rgba(0,0,0,0.2)] backdrop-blur-md backdrop-saturate-150 transition-all duration-150 hover:bg-white/24 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white active:scale-95 active:bg-white/35 min-[375px]:h-[66px] min-[375px]:w-[66px] sm:h-[74px] sm:w-[74px]"
+                  >
+                    <span className="font-sans text-[22px] font-normal leading-none min-[375px]:text-[25px] sm:text-[28px]">
+                      {digit}
+                    </span>
+                    <span className="mt-0.5 min-h-[10px] font-sans text-[8.5px] font-semibold uppercase tracking-[0.18em] text-white/75 sm:text-[9px]">
+                      {letters}
+                    </span>
+                  </button>
+                ))}
 
-              <motion.div
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: prefersReducedMotion ? 0 : 1.05, duration: 0.7 }}
-                className="mt-6 flex flex-wrap items-center justify-between gap-4"
-              >
+                {/* Row 4 Left: Empty Spacer */}
+                <div aria-hidden="true" />
+
+                {/* Row 4 Center: 0 */}
                 <button
                   type="button"
-                  onClick={onEnterSite}
-                  className="group inline-flex w-full cursor-pointer items-center justify-center gap-2.5 rounded-full bg-[#8F2345] px-7 py-3.5 font-sans text-xs font-semibold uppercase tracking-[0.2em] text-[#FFFDF9] shadow-[0_12px_28px_-8px_rgba(143,35,69,0.5)] transition-all duration-300 hover:-translate-y-0.5 hover:bg-[#761B38] hover:shadow-[0_16px_32px_-8px_rgba(143,35,69,0.62)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8F2345] sm:w-auto"
+                  onClick={() => handleDigitPress("0")}
+                  aria-label="0"
+                  className="flex h-[58px] w-[58px] cursor-pointer touch-manipulation flex-col items-center justify-center rounded-full border border-white/30 bg-white/14 text-white shadow-[inset_0_1px_1px_rgba(255,255,255,0.45),0_8px_24px_rgba(0,0,0,0.2)] backdrop-blur-md backdrop-saturate-150 transition-all duration-150 hover:bg-white/24 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white active:scale-95 active:bg-white/35 min-[375px]:h-[66px] min-[375px]:w-[66px] sm:h-[74px] sm:w-[74px]"
                 >
-                  <span>{BIRTHDAY_CONFIG.letter.enterButton}</span>
-                  <ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" />
+                  <span className="font-sans text-[22px] font-normal leading-none min-[375px]:text-[25px] sm:text-[28px]">
+                    0
+                  </span>
                 </button>
-              </motion.div>
+
+                {/* Row 4 Right: Delete last digit */}
+                <div className="flex items-center justify-center">
+                  <button
+                    type="button"
+                    onClick={handleDeleteDigit}
+                    disabled={pin.length === 0 || isUnlocked}
+                    aria-label="Delete last digit"
+                    className="inline-flex h-[58px] w-[58px] cursor-pointer touch-manipulation items-center justify-center rounded-full text-white/85 transition-all duration-150 hover:bg-white/15 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white active:scale-95 disabled:cursor-default disabled:opacity-30 disabled:hover:bg-transparent min-[375px]:h-[66px] min-[375px]:w-[66px] sm:h-[74px] sm:w-[74px]"
+                  >
+                    <Delete className="h-5 w-5 sm:h-6 sm:w-6" aria-hidden="true" />
+                  </button>
+                </div>
+              </div>
             </div>
-          </motion.article>
+
+            {/* Subtle bottom link back to the envelope */}
+            <div className="relative z-10 shrink-0 pt-2">
+              <button
+                type="button"
+                onClick={handleBackToEnvelope}
+                className="inline-flex min-h-[44px] cursor-pointer touch-manipulation items-center justify-center px-4 font-sans text-sm font-medium text-white/75 transition-colors hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+              >
+                Back to Envelope
+              </button>
+            </div>
+          </motion.div>
         )}
       </AnimatePresence>
     </motion.div>
